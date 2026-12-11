@@ -10,10 +10,11 @@ Fuseo for Windows {VERSION}
 ■ 起動のしかた
 1. zip を右クリック →「すべて展開」で、好きなフォルダに展開します。
 2. 展開したフォルダの Fuseo.exe をダブルクリックします。
-3. 「Windows によって PC が保護されました」と表示されたら、
-   「詳細情報」→「実行」を押してください。
-   電子署名（有料）を付けていない無料ソフトのため、この表示が出ます。
-   ※ ダウンロードしたファイルが本物か確かめたい場合は、下の「改ざんの確認」をご覧ください。
+3. Fuseo.exe には ATI株式会社 の電子署名が付いています（0.4.0 から）。
+   Fuseo.exe を右クリック →「プロパティ」→「デジタル署名」で、署名者が「ATI株式会社」であることを確かめられます。
+   新しい版の公開直後などに「Windows によって PC が保護されました」と表示された場合は、
+   「詳細情報」で発行元が「ATI株式会社」であることを確かめてから「実行」を押してください。
+   ※ ダウンロードしたファイルが本物か確かめたい場合は、下の「改ざんの確認」もご覧ください。
 4. 初回の起動は数秒かかることがあります（プログラムの部品を一時フォルダに展開するため）。
 
 ■ 使い方（短く）
@@ -35,6 +36,8 @@ Fuseo for Windows {VERSION}
   切り抜き・回転をするとそのページの文字は消えます（先に向きを整えてから記入してください）。
   文字を入れた作業は 0.2 以前の Fuseo では開けません。書き出したファイルは後から文字だけ直せないので、
   直すときは「作業中の書類」から開き直してください。
+- 書き出しの「提出用の設定」で、透かし（提出先や用途の文言）・ファイルの大きさの上限・PDF のパスワード
+  （半角の英数字と記号・32 文字まで）を付けられます（0.4.0 から）。透かしの文言とパスワードは保存しません。
 - 「書き出し」で仕上がりを確認してから保存します。塗った部分は画素そのものが黒になり、
   元に戻せません。撮影日時などの情報（メタデータ）も書き出したファイルには入りません。
 - 「一覧」でページ全体を見渡せます。マスクが 1 つもないページには赤い「マスクなし」が付きます。
@@ -94,8 +97,10 @@ Your documents stay on this PC. Fuseo has no network features and sends nothing 
 Getting started
 1. Right-click the zip and choose "Extract All".
 2. Double-click Fuseo.exe in the extracted folder.
-3. If "Windows protected your PC" appears, click "More info", then "Run anyway".
-   This appears because the app is not code-signed (signing costs money; Fuseo is free).
+3. Fuseo.exe is code-signed by ATI株式会社 (ATI Inc.) from 0.4.0. You can check this in
+   Fuseo.exe > Properties > Digital Signatures.
+   If "Windows protected your PC" appears (for example right after a new release), click "More info",
+   make sure the publisher is ATI株式会社, then click "Run anyway".
    To make sure your download has not been altered, see "Checking the download" below.
 4. The first launch can take a few seconds while program parts are unpacked to a temporary folder.
 
@@ -111,6 +116,8 @@ Notes
   alignment, cells (one character per cell, e.g. for numbers), color and the position/size in mm. Typed text is burned
   into the image and masks are always painted over it. Rotating or cropping a page removes its text.
   Work with text cannot be opened in versions before 0.3.
+- Export settings for submission (0.4+): a watermark, a file size limit and a PDF password
+  (ASCII letters, digits and symbols, up to 32 characters). The watermark text and the password are never saved.
 - With several documents open, "Separate file per document" saves each as "<original name>-masked"
   (adds -2, -3 ... instead of overwriting existing files).
 - Number detection needs Japanese text recognition (Settings > Time & language > Language & region > Japanese).
