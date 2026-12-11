@@ -1,16 +1,22 @@
 ﻿# Fuseo for Windows の配布物を作る（docs/windows-design.md §6）。Windows（VM）で実行する:
-#   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\publish.ps1 [-Rids win-x64,win-arm64]
+#   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\publish.ps1 [-Rids win-x64,win-arm64] [-Sign]
 # 成果物（publish\ の下）:
 #   Fuseo-win-<ver>-x64.zip / -arm64.zip  … 中身は Fuseo.exe・README.txt・LICENSE.txt・THIRD-PARTY-NOTICES.txt の 4 つだけ
 #   SHA256SUMS.txt                         … zip と exe の SHA-256（LP・窓の杜に載せる値）
 # exe は自己完結・単一ファイル。pdfium.dll と WPF のネイティブ DLL も exe の中に入れる（起動時に一時フォルダへ展開される）。
-# 署名はしない（費用ゼロ方針）。通信する部品は入れない。
+# -Sign で Fuseo.exe に ATI の電子署名を付ける（Azure Artifact Signing。2026-11-15 方針変更: 無署名だと
+# スマート アプリ コントロールで起動できないため）。認証は、署名する Windows で竹屋さんが az login した状態を使う
+# （秘密は置かない）。設定は scripts\windows-signing-metadata.json。部品の場所は FUSEO_SIGNTOOL / FUSEO_SIGN_DLIB で変えられる。
+# 署名は zip と SHA256SUMS を作る前に行う（ハッシュは署名後の exe の値）。通信する部品は入れない。
 param(
     [string[]]$Rids = @('win-x64', 'win-arm64'),
     # E2E 用の exe（試験用の口 FUSEO_DATA_DIR が効く）を作る。出力は publish-testing\ の *-TESTING。配布には使わない
-    [switch]$Testing
+    [switch]$Testing,
+    # 配布用の exe に ATI の電子署名を付ける（公開する版は必ず付ける）
+    [switch]$Sign
 )
 $ErrorActionPreference = 'Stop'
+if ($Sign -and $Testing) { throw 'E2E 用の exe には署名しない（-Sign と -Testing は同時に使えない）' }
 $root = Split-Path -Parent $PSScriptRoot          # windows\
 $repo = Split-Path -Parent $root                  # リポジトリ直下（LICENSE）
 $version = ([xml](Get-Content -Raw "$root\Directory.Build.props")).Project.PropertyGroup.Version
@@ -23,6 +29,21 @@ New-Item -ItemType Directory -Force $out | Out-Null
 function WriteText($path, $text) {
     $crlf = ($text -replace "`r`n", "`n") -replace "`n", "`r`n"
     [System.IO.File]::WriteAllText($path, $crlf, (New-Object System.Text.UTF8Encoding $true))
+}
+
+function SignExe($path) {
+    $signtool = if ($env:FUSEO_SIGNTOOL) { $env:FUSEO_SIGNTOOL } else { 'C:\Program Files (x86)\Windows Kits\10\bin\10.0.26100.0\x64\signtool.exe' }
+    $dlib = if ($env:FUSEO_SIGN_DLIB) { $env:FUSEO_SIGN_DLIB } else { 'C:\dev\signing\client\bin\x64\Azure.CodeSigning.Dlib.dll' }
+    $meta = Join-Path $PSScriptRoot 'windows-signing-metadata.json'
+    foreach ($f in @($signtool, $dlib, $meta)) { if (-not (Test-Path $f)) { throw "署名の部品が見つからない: $f" } }
+    # 部品は .NET 10（x64）が要る。足りないと signtool が何も出さずに終了コード 3 で落ちる
+    & $signtool sign /fd SHA256 /tr http://timestamp.acs.microsoft.com /td SHA256 /dlib $dlib /dmdf $meta $path
+    if ($LASTEXITCODE -ne 0) { throw "署名に失敗（signtool 終了コード $LASTEXITCODE。az login 済みか、x64 の .NET 10 が入っているか）: $path" }
+    $sig = Get-AuthenticodeSignature $path
+    if ($sig.Status -ne 'Valid') { throw "署名が有効でない（$($sig.Status)）: $path" }
+    if ($sig.SignerCertificate.Subject -notlike '*CN=ATI株式会社*') { throw "署名者が ATI株式会社 でない: $($sig.SignerCertificate.Subject)" }
+    if (-not $sig.TimeStamperCertificate) { throw "タイムスタンプが付いていない: $path" }
+    Write-Host "    署名: Valid（$($sig.SignerCertificate.Subject.Split(',')[0])・タイムスタンプあり）"
 }
 
 $sums = New-Object System.Collections.Generic.List[string]
@@ -57,6 +78,7 @@ foreach ($rid in $Rids) {
     $stage = Join-Path $out $name
     New-Item -ItemType Directory -Force $stage | Out-Null
     Copy-Item "$bin\Fuseo.exe" $stage
+    if ($Sign) { SignExe "$stage\Fuseo.exe" } elseif (-not $Testing) { Write-Host '    署名: なし（公開する版は -Sign を付ける）' }
     # テキストは UTF-8（BOM 付き）・CRLF にそろえる（古いメモ帳でも文字化けしないように）
     WriteText "$stage\README.txt" ((Get-Content -Raw -Encoding UTF8 "$root\packaging\README.txt") -replace '\{VERSION\}', $version)
     WriteText "$stage\LICENSE.txt" (Get-Content -Raw -Encoding UTF8 "$repo\LICENSE")
