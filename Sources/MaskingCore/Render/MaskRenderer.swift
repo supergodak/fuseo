@@ -40,7 +40,7 @@ public struct RasterMaskRenderer: MaskRendering {
             ctx.setLineJoin(.round)
             for stroke in strokes {
                 guard let first = stroke.points.first else { continue }
-                ctx.setLineWidth(max(1, stroke.width * min(size.width, size.height)))
+                ctx.setLineWidth(stroke.pixelLineWidth(in: size))
                 ctx.beginPath()
                 ctx.move(to: CGPoint(x: first.x * size.width, y: first.y * size.height))
                 for p in stroke.points.dropFirst() {

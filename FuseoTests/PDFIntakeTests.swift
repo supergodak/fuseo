@@ -423,4 +423,35 @@ final class PDFIntakeTests: XCTestCase {
         XCTAssertFalse(message.contains("Mac"), "Mac版の案内が漏れている: \(message)")
         #endif
     }
+
+    // MARK: - 起動時の後始末（異常終了で残った一時ディレクトリ）
+
+    func test_purgeLeftoverTempPageStores_removesOnlyFuseoPageDirectories() throws {
+        let fm = FileManager.default
+        let base = fm.temporaryDirectory.appendingPathComponent("fuseo-purge-test-\(UUID().uuidString)", isDirectory: true)
+        try fm.createDirectory(at: base, withIntermediateDirectories: true)
+        trash.append(base)
+
+        let left1 = base.appendingPathComponent("fuseo-pdf-AAAA1111", isDirectory: true)
+        let left2 = base.appendingPathComponent("fuseo-pdf-BBBB2222", isDirectory: true)
+        let other = base.appendingPathComponent("someone-else", isDirectory: true)
+        let file = base.appendingPathComponent("fuseo-pdf-not-a-directory.txt")
+        for dir in [left1, left2, other] { try fm.createDirectory(at: dir, withIntermediateDirectories: true) }
+        try Data([0x1]).write(to: left1.appendingPathComponent("statement-p001.png"))
+        try Data([0x2]).write(to: other.appendingPathComponent("keep.txt"))
+        try Data([0x3]).write(to: file)
+
+        XCTAssertEqual(PDFIntake.purgeLeftoverTempPageStores(in: base), 2)
+        XCTAssertFalse(fm.fileExists(atPath: left1.path))
+        XCTAssertFalse(fm.fileExists(atPath: left2.path))
+        XCTAssertTrue(fm.fileExists(atPath: other.appendingPathComponent("keep.txt").path), "ほかの名前のフォルダは触らない")
+        XCTAssertTrue(fm.fileExists(atPath: file.path), "フォルダでないものは触らない")
+        XCTAssertEqual(PDFIntake.purgeLeftoverTempPageStores(in: base), 0)
+    }
+
+    func test_makeTempPageStore_usesThePrefixThatPurgeLooksFor() {
+        let store = PDFIntake.makeTempPageStore()
+        trash.append(store.directory)
+        XCTAssertTrue(store.directory.lastPathComponent.hasPrefix(PDFIntake.tempPageStorePrefix))
+    }
 }

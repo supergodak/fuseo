@@ -34,6 +34,13 @@ struct FuseoApp: App {
     }
 
     init() {
+        // 前回の強制終了・異常終了で残ったページ画像の一時ディレクトリを消す（取り込みが始まる前に）。
+        // 同じアプリがもう 1 つ動いているときは、その作業中のディレクトリを消さないよう何もしない。
+        if !Self.isRunningTests,
+           NSRunningApplication.runningApplications(
+               withBundleIdentifier: Bundle.main.bundleIdentifier ?? "").count <= 1 {
+            PDFIntake.purgeLeftoverTempPageStores()
+        }
         let settings = SettingsStore()
         // 解析サービス（プリセットは Bundle.module から読む）。構築失敗は致命的（プリセット同梱ミス）。
         let analysis: Analyzing

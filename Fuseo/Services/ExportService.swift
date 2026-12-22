@@ -17,11 +17,8 @@ struct ExportService {
     /// - JPEG/PNG: 複数ページは `<名前>-1.jpeg, -2.jpeg …` に分割保存（先頭は URL そのまま）。
     func export(pages: [AnalyzedPage], options: ExportOptions, to url: URL) throws {
         guard !pages.isEmpty else { throw MaskingError.exportFailed("出力するページがありません") }
-        let rendered = try pages.map { page -> RenderedPage in
-            let masks = page.effectiveMaskRects
-            let image = try renderer.burnIn(page: page.page, texts: page.texts, masks: masks, strokes: page.manual.strokes)
-            return RenderedPage(image: image, ocrItems: page.ocr, maskRects: masks)
-        }
+        // 焼き込みと、テキスト層から外す範囲（矩形・ブラシ）の受け渡しはコアの 1 か所で行う
+        let rendered = try pages.map { try RenderedPage.burnedIn($0, renderer: renderer) }
 
         switch options.format {
         case .pdf:

@@ -1,6 +1,7 @@
 # コア設計 — MaskingCore（WP-1成果物・確定版）
 
-**版**: v1.0（2026-07-07・Fableで確定）
+**版**: v1.0（2026-07-07・Fableで確定）／§4 だけ 2026-12-21 に現在の実装へ更新。**§2・§3・§5 は初版のまま**で、
+在留カード（zairyu）・英語の項目（`*En`）・`analyze` の追加引数・`Input/` `Library/` `TextBox` などが未記載（更新は別途）。
 **位置づけ**: WP-2以降（Opus 4.8）の実装はこの文書と `Sources/MaskingCore/{Model,Support,Pipeline}` の型定義に**従う**。
 設計判断が必要になったら実装せず Fable にエスカレーション（設計書§0）。
 
@@ -133,16 +134,36 @@ URL ──DocumentRectifier──▶ PageImage（基準画像）
 - **エラー方針**: 書類検出失敗は throw せず「全面フォールバック＋ `rectified=false`」で続行（PoC実証済み）。
   読み込み不能・OCR実行失敗のみ `MaskingError` を throw。
 
-## 4. Render / Export 契約（WP-4実装・I/Oは今確定）
+## 4. Render / Export 契約（WP-4実装・2026-12-21 に現在の実装へ更新）
 
-- `MaskRenderer.burnIn`: 新規ビットマップに基準画像を描き、確定マスクを**完全不透明**で塗る（黒 #000 固定）。
-  α合成・注釈・レイヤーは禁止。出力は新しい CGImage（元ピクセルはマスク下に存在しない）。
+- `MaskRenderer.burnIn(page:texts:masks:strokes:)`: 新規ビットマップに基準画像を描き、確定マスクを**完全不透明**で塗る
+  （黒 #000 固定）。α合成・注釈・レイヤーは禁止。出力は新しい CGImage（元ピクセルはマスク下に存在しない）。
+  - 焼き込み順は **基準画像 → 文字（文字入れ 0.3.0）→ 矩形マスク → ブラシ**。マスクは常に文字の上。
+  - ブラシは丸キャップの線。太さ（ピクセル）は `BrushStroke.pixelLineWidth(in:)`＝`max(1, width × 画像の短辺)`。
+- `RenderedPage { image, ocrItems, maskRects, maskStrokes }`: Exporter への入力。
+  - **アプリの書き出しは必ず `RenderedPage.burnedIn(_:renderer:)` で作る**。焼き込みに使った矩形とブラシを、
+    テキスト層の除外用にそのまま持たせるため（別々に渡すと片方を渡し忘れる。下の 2026-12-21 の不具合）。
 - `Exporter`:
   - JPEG/PNG: `CGImageDestination` を**メタデータ辞書なし**で生成（EXIF・GPS・サムネイルを引き継がない）。
-  - PDF: 焼き込み済みラスタのみを埋め込む。検索可能PDFのテキスト層は
-    **マスク矩形と交差する OCRItem を除外**して合成する（マスク下の文字列をPDFに残さない）。
-  - テスト（WP-4完了条件）: 出力のメタデータ走査・PDFテキスト層走査・マスク領域ピクセル検証を自動化。
-- `ExportOptions { format: .pdf | .jpeg | .png, searchableText: Bool, jpegQuality: Double }`
+  - PDF: 焼き込み済みラスタのみを埋め込む。検索可能PDFのテキスト層は、**塗った範囲（矩形・ブラシ）に
+    少しでもかかる OCRItem を丸ごと除外**して合成する（マスク下の文字列をPDFに残さない）。
+    判定は `RenderedPage.isMasked(_:)` の 1 か所。ブラシはピクセル座標で、線の中心から
+    `太さ/2 + 1px` 以内に OCRItem の枠があれば「かかる」とする（`BrushStroke.intersects(_:imageSize:)`）。
+    一部だけかかった行も丸ごと外す（安全側。塗っていない残りの文字は検索できなくなる）。
+  - PDF の文書情報（作成ソフト・日時）は `PDFInfoScrubber` で書き換える。失敗してもログだけで書き出しは続く
+    （形は `PDFOutputInfoTests` が見張る）。
+  - カラーモード → 透かしの順に、焼き込み済み画像へ適用する（マスクの黒は変わらない。透かしはマスクの上にも重なる）。
+  - テスト: 出力のメタデータ走査・PDFテキスト層走査（矩形＝`RenderExportTests`、ブラシ＝`BrushTextLayerTests`）・
+    マスク領域ピクセル検証。
+- `ExportOptions { format: .pdf | .jpeg | .png, searchableText, jpegQuality, colorMode: .color | .grayscale | .blackWhite,
+  watermark: Watermark?, maxBytes: Int?, pdfPassword: String? }`
+  - 提出用の設定（Mac 0.4.0・iOS 1.3.0）: 透かし／ファイルの大きさの上限／PDF のパスワード（半角 32 字まで・コアで検証）。
+    透かしの文言とパスワードはアプリが保存しない（アプリ層の決まり）。
+
+### 4.1 不具合の記録（2026-12-21・設計書との突き合わせで発見）
+- 内容: ブラシで塗った下の文字が、検索可能PDFのテキスト層に残っていた（Mac・iOS。画素は黒く塗られている）。
+- 原因: テキスト層の除外が `maskRects`（ON の候補＋手動矩形）だけを見ていて、ブラシを渡していなかった。
+- 対応: 上の `maskStrokes`・`isMasked`・`burnedIn`。再現は `BrushTextLayerTests`（実際の文字認識で読んだ行を塗って PDF の文字を取り出す）。
 
 ## 5. ファイル配置と作業指示
 

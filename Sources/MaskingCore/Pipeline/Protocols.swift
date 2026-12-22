@@ -88,11 +88,28 @@ public struct RenderedPage {
     public let image: CGImage            // 焼き込み済み
     public let ocrItems: [OCRItem]       // 基準画像のOCR（テキスト層合成用）
     public let maskRects: [NormRect]     // 適用済みマスク（交差する OCRItem をテキスト層から除外）
+    public let maskStrokes: [BrushStroke] // 適用済みブラシ（かかった OCRItem をテキスト層から除外）
 
-    public init(image: CGImage, ocrItems: [OCRItem], maskRects: [NormRect]) {
+    public init(image: CGImage, ocrItems: [OCRItem], maskRects: [NormRect], maskStrokes: [BrushStroke] = []) {
         self.image = image
         self.ocrItems = ocrItems
         self.maskRects = maskRects
+        self.maskStrokes = maskStrokes
+    }
+
+    /// 確定済みページを焼き込み、テキスト層の除外に要る情報（矩形・ブラシ）を漏れなく付けて返す。
+    /// アプリの書き出しは必ずこれを通す（焼き込んだマスクとテキスト層の除外がずれないように）。
+    public static func burnedIn(_ page: AnalyzedPage, renderer: MaskRendering) throws -> RenderedPage {
+        let masks = page.effectiveMaskRects
+        let image = try renderer.burnIn(page: page.page, texts: page.texts, masks: masks, strokes: page.manual.strokes)
+        return RenderedPage(image: image, ocrItems: page.ocr, maskRects: masks, maskStrokes: page.manual.strokes)
+    }
+
+    /// この OCR 観測が、塗った範囲（矩形・ブラシ）に少しでもかかるか。かかるものはテキスト層に入れない。
+    public func isMasked(_ item: OCRItem) -> Bool {
+        if maskRects.contains(where: { $0.intersects(item.box) }) { return true }
+        let size = CGSize(width: image.width, height: image.height)
+        return maskStrokes.contains { $0.intersects(item.box, imageSize: size) }
     }
 }
 

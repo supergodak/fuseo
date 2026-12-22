@@ -57,7 +57,8 @@ public struct FileExporter: Exporting {
         let pages = pages.map { page -> RenderedPage in
             var image = ColorModeFilter.apply(options.colorMode, to: page.image)
             if let wm = options.watermark { image = WatermarkRenderer.apply(wm, to: image) }
-            return RenderedPage(image: image, ocrItems: page.ocrItems, maskRects: page.maskRects)
+            return RenderedPage(image: image, ocrItems: page.ocrItems, maskRects: page.maskRects,
+                                maskStrokes: page.maskStrokes)
         }
         let data: Data
         switch options.format {
@@ -200,13 +201,13 @@ public struct FileExporter: Exporting {
     }
 
     /// 検索可能PDFのテキスト層（不可視テキスト描画＝OCRレイヤの標準手法）。
-    /// マスク矩形と**交差する**観測は部分交差でも除外する（安全側）。
+    /// マスク矩形・ブラシと**交差する**観測は部分交差でも除外する（安全側）。
     private func drawInvisibleTextLayer(_ page: RenderedPage, in pageBox: CGRect, context ctx: CGContext) {
         ctx.saveGState()
         ctx.setTextDrawingMode(.invisible)
         ctx.textMatrix = .identity
         for item in page.ocrItems {
-            guard !page.maskRects.contains(where: { $0.intersects(item.box) }) else { continue }
+            guard !page.isMasked(item) else { continue }
             let rect = CoordinateSpace.pixelRect(item.box, in: pageBox.size)
             let fontSize = max(4, rect.height * 0.9)
             let font = CTFontCreateWithName("HiraginoSans-W3" as CFString, fontSize, nil)

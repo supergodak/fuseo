@@ -174,6 +174,25 @@ enum PDFIntake {
 
     // MARK: - 一時ファイル書き出し（Mac 経路）
 
+    /// ページ画像の一時ディレクトリの名前の頭（`<一時フォルダ>/fuseo-pdf-XXXXXXXX`）。
+    static let tempPageStorePrefix = "fuseo-pdf-"
+
+    /// 前回の起動で消せずに残ったページ画像の一時ディレクトリを消す（強制終了・異常終了の後始末）。
+    /// 本人確認書類の像を一時フォルダに残さないため、**起動時に 1 回**呼ぶ（PRIVACY.md 第 2 項の約束）。
+    /// 動いている取り込みのディレクトリも名前が同じ形なので、取り込みが始まる前にだけ呼ぶこと。
+    /// - Returns: 消したディレクトリの数。
+    @discardableResult
+    static func purgeLeftoverTempPageStores(in base: URL = FileManager.default.temporaryDirectory) -> Int {
+        let fm = FileManager.default
+        let items = (try? fm.contentsOfDirectory(at: base, includingPropertiesForKeys: [.isDirectoryKey])) ?? []
+        var removed = 0
+        for item in items where item.lastPathComponent.hasPrefix(tempPageStorePrefix) {
+            guard (try? item.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true else { continue }
+            if (try? fm.removeItem(at: item)) != nil { removed += 1 }
+        }
+        return removed
+    }
+
     /// Mac 用の最小限の一時ファイル経路。取り込みごとに一時ディレクトリを1つ作り、
     /// ページ画像を**PNG（可逆）**で書き出す。iOS は `SessionFiles.importCGImage` を使う。
     ///
@@ -183,7 +202,7 @@ enum PDFIntake {
     ///   形式が揃っていない（既存 API を使う方針を優先。OCR 品質への影響は小さいと判断）。
     static func makeTempPageStore() -> (directory: URL, writer: PageWriter) {
         let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("fuseo-pdf-\(UUID().uuidString.prefix(8))", isDirectory: true)
+            .appendingPathComponent("\(tempPageStorePrefix)\(UUID().uuidString.prefix(8))", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let writer: PageWriter = { image, baseName in
             let url = dir.appendingPathComponent("\(baseName).png")

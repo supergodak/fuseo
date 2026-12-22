@@ -84,6 +84,11 @@ public enum CoordinateSpace {
                width: r.w * size.width, height: r.h * size.height)
     }
 
+    /// 正規化の点 → ピクセル座標（左下原点どうし・スケールのみ）。ブラシの点列に使う。
+    public static func pixelPoint(_ p: CGPoint, in size: CGSize) -> CGPoint {
+        CGPoint(x: p.x * size.width, y: p.y * size.height)
+    }
+
     /// SwiftUI/AppKit 表示用（左上原点）: Yフリップ＋スケール。
     public static func viewRect(_ r: NormRect, in size: CGSize) -> CGRect {
         CGRect(x: r.x * size.width,
