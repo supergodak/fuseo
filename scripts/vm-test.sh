@@ -41,7 +41,31 @@ summarize() {
   grep -E "Test Case.*(passed|failed)|Executed [0-9]+ tests|error:|\*\* TEST (SUCCEEDED|FAILED)"
 }
 
+# Mac の画面テストの前に VM の状態を確かめる（2026-12-21〜22 の実害から）。
+# - ほかのプロジェクト（唐櫃PDF など）の画面テストが動いていると、前面の取り合いで毎回違うテストが落ちる → 中止する。
+# - 入力ソースが「Unicode Hex Input」だと ⌥＋キーが打てず、⌥Return のテストが落ちる
+#   （ほかの XCUITest が日本語を打つ途中で止まると、切り替わったまま残る）→ ABC に戻す。
+preflight_mac() {
+  local others
+  others=$("${SSH[@]}" "pgrep -fl 'xcodebuild test|UITests-Runner' | grep -v 'scheme Fuseo ' | grep -v FuseoUITests-Runner || true")
+  if [ -n "$others" ]; then
+    echo "!! VM でほかの画面テストが動いています。終わってから実行してください:" >&2
+    echo "$others" | cut -c1-160 >&2
+    exit 3
+  fi
+  if "${SSH[@]}" "defaults read com.apple.HIToolbox AppleSelectedInputSources" | grep -q "Unicode Hex Input"; then
+    echo "==> VM: 入力ソースが Unicode Hex Input なので ABC に戻します…"
+    prlctl exec macOS /bin/launchctl asuser 501 /usr/bin/sudo -u takeyaparallels /Users/takeyaparallels/select-abc.sh || true
+    sleep 2
+    if "${SSH[@]}" "defaults read com.apple.HIToolbox AppleSelectedInputSources" | grep -q "Unicode Hex Input"; then
+      echo "!! ABC に戻せませんでした。VM の画面で入力ソースを ABC にしてから実行してください。" >&2
+      exit 3
+    fi
+  fi
+}
+
 run_mac() {
+  preflight_mac
   echo "==> VM: Mac 版テスト（アドホック署名）…"
   "${SSH[@]}" "cd $REMOTE && rm -rf build/test/Build/Products 2>/dev/null; \
     xcodebuild test -scheme Fuseo -destination 'platform=macOS' \
