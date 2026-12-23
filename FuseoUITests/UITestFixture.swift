@@ -1,5 +1,6 @@
 import Foundation
 import CoreGraphics
+import CoreText
 import ImageIO
 import UniformTypeIdentifiers
 
@@ -20,6 +21,28 @@ enum UITestFixture {
             .appendingPathComponent("fuseo-uitest-\(UUID().uuidString).png")
         let dest = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil)!
         CGImageDestinationAddImage(dest, image, nil)
+        CGImageDestinationFinalize(dest)
+        return url
+    }
+
+    /// 白地に 2 行の文字（上 30%・下 70% の高さ）を描いた PNG を書き出す（OCR が読む合成画像）。
+    static func makeTextPNG(top: String, bottom: String, width: Int = 1200, height: Int = 750) -> URL {
+        let ctx = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                            space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        ctx.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
+        ctx.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        let font = CTFontCreateWithName("Helvetica" as CFString, 60, nil)
+        for (text, yTop) in [(top, 0.30), (bottom, 0.70)] {
+            let line = CTLineCreateWithAttributedString(NSAttributedString(
+                string: text, attributes: [NSAttributedString.Key(kCTFontAttributeName as String): font]))
+            ctx.textPosition = CGPoint(x: 150, y: Double(height) * (1 - yTop) - 20)
+            CTLineDraw(line, ctx)
+        }
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("fuseo-uitest-text-\(UUID().uuidString).png")
+        let dest = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil)!
+        CGImageDestinationAddImage(dest, ctx.makeImage()!, nil)
         CGImageDestinationFinalize(dest)
         return url
     }
