@@ -35,7 +35,8 @@ public class DistributionFilesTests
     {
         var text = File.ReadAllText(Path.Combine(WindowsRoot(), "packaging/README.txt"), Strict);
         Assert.Contains("{VERSION}", text);                 // publish.ps1 が版番号に置き換える
-        Assert.Contains("「詳細情報」→「実行」", text);     // SmartScreen の通し方（無署名）
+        Assert.Contains("「デジタル署名」で、署名者が「ATI株式会社」", text);   // 署名の確かめ方（0.4.0 から署名付き）
+        Assert.Contains("「詳細情報」で発行元が", text);     // SmartScreen が出たとき
         Assert.Contains(@"%LOCALAPPDATA%\Fuseo\Library", text); // 塗る前の画像を含む保存場所
         Assert.Contains("Get-FileHash", text);              // 改ざんの確認
         Assert.Contains("削除（アンインストール）", text);

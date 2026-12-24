@@ -50,7 +50,7 @@
   <data name="PageMaskCount" xml:space="preserve"><value>Masks: {0}</value></data>
   <data name="DocumentTypeLabel" xml:space="preserve"><value>Document type</value></data>
   <data name="ChecklistHeading" xml:space="preserve"><value>Fields usually hidden on this document</value></data>
-  <data name="ChecklistNote" xml:space="preserve"><value>Areas found automatically appear under “Auto-detected candidates” below (whether each starts on or off depends on the field). Paint any field that was not found by hand. The checkboxes are just reminders for you.</value></data>
+  <data name="ChecklistNote" xml:space="preserve"><value>Areas found automatically appear under “Auto-detected candidates” above (whether each starts on or off depends on the field). Paint any field that was not found by hand. The checkboxes are just reminders for you.</value></data>
   <data name="ChecklistManualGuide" xml:space="preserve"><value>Paint this by hand</value></data>
   <data name="ChecklistAutoDetect" xml:space="preserve"><value>Searched for automatically</value></data>
   <data name="ChecklistTextDetect" xml:space="preserve"><value>Searched for automatically (paint it by hand if it is not found)</value></data>
@@ -60,6 +60,12 @@
   <data name="ChecklistTextThenCrop" xml:space="preserve"><value>Searched for automatically (if not found, crop to the card to get a suggestion by position)</value></data>
   <data name="CandidatesHeading" xml:space="preserve"><value>Auto-detected candidates</value></data>
   <data name="CandidatesEmpty" xml:space="preserve"><value>No candidates. Paint over anything that needs hiding by hand.</value></data>
+  <data name="FoundHeading" xml:space="preserve"><value>Found items</value></data>
+  <data name="FoundGuide" xml:space="preserve"><value>Choose the items to hide. You can also click a dotted outline on the page.</value></data>
+  <data name="FoundCount" xml:space="preserve"><value>{0} items</value></data>
+  <data name="FoundExpandName" xml:space="preserve"><value>{0}: choose from {1} individually</value></data>
+  <data name="FoundNotice" xml:space="preserve"><value>Some fields may be missed. In photos especially, phone numbers and postal codes can be overlooked. Check the page and paint anything that was missed by hand.</value></data>
+  <data name="FoundIdentityWarning" xml:space="preserve"><value>Recipients often use the name, address and date of birth to verify identity. Check with the recipient before hiding them.</value></data>
   <data name="BannerClose" xml:space="preserve"><value>Close the notice</value></data>
   <data name="StatusImporting" xml:space="preserve"><value>Loading…</value></data>
   <data name="StatusImported" xml:space="preserve"><value>Pages loaded: {0}</value></data>

@@ -228,7 +228,7 @@ public sealed partial class MainViewModel : ObservableObject
         var rotation = state.Rotation;
         var analysis = await Task.Run(() => PageAnalyzer.AnalyzeAsync(state.Base, recognizer, presets, detectUpright: false, CancellationToken.None,
                                                                    flatPage: state.FromPdf));
-        return (state.Findings with { OcrTurns = rotation, Ocr = analysis.Ocr }, analysis.Classification.Type);
+        return (state.Findings with { OcrTurns = rotation, Ocr = analysis.Ocr, OcrAspect = PageFindings.AspectOf(state.Base, 0) }, analysis.Classification.Type);
     }
 
     private async Task<PageFindings> ReadTextAtCurrentRotationAsync(PageState state) =>
@@ -364,7 +364,15 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(IsBannerVisible));
     }
 
-    public bool HasNoCandidates => CandidateItems.Count == 0;
+    public bool HasNoCandidates => CandidateItems.Count == 0 && FoundGroups.Count == 0;
+
+    /// <summary>見つかった項目（種類ごと・docs/field-selection-design.md）。</summary>
+    public ObservableCollection<FoundGroupViewModel> FoundGroups { get; } = [];
+    /// <summary>「自動検出の候補」の見出し。見つかった項目だけがあるときは、中身のない見出しを出さない。</summary>
+    public bool IsCandidatesHeadingVisible => CandidateItems.Count > 0 || FoundGroups.Count == 0;
+    public bool HasFoundFields => FoundGroups.Count > 0;
+    public bool HidesSeveralIdentityFields => SelectedPage?.State.HidesSeveralIdentityFields == true;
+    private readonly HashSet<FieldKind> _expandedKinds = [];
 
     // ---- 自動判定・文字認識の案内（§10.15） ----
 
@@ -540,7 +548,8 @@ public sealed partial class MainViewModel : ObservableObject
                     try { faceBoxes = DetectFacesUpright(face, page.Bitmap, analysis?.QuarterTurns ?? 0); }
                     catch (Exception e) when (e is not OutOfMemoryException) { bad = true; Log("顔の検出", i, e); }
                 }
-                findings[i] = new PageFindings(analysis?.QuarterTurns ?? 0, analysis?.Ocr, qrBoxes.ToList(), faceBoxes.ToList());
+                findings[i] = new PageFindings(analysis?.QuarterTurns ?? 0, analysis?.Ocr, qrBoxes.ToList(), faceBoxes.ToList(),
+                                               PageFindings.AspectOf(page.Bitmap, analysis?.QuarterTurns ?? 0));
                 types[i] = analysis?.Classification.Type ?? DocumentType.Generic;
                 if (bad) Interlocked.Increment(ref failed);
             }
@@ -652,10 +661,26 @@ public sealed partial class MainViewModel : ObservableObject
         AfterEdit();
     }
 
+    /// <summary>矩形の道具で押しただけのとき: そこがオフの「見つかった項目」ならオンにして true。</summary>
+    public bool TurnOnFoundAt(NormPoint point)
+    {
+        if (SelectedPage is not { } p || IsBusy || MaskHitTest.Hit(p.State, point) is not { Kind: SelectionKind.Candidate } s
+            || p.State.Candidates.FirstOrDefault(c => c.Id == s.CandidateId) is not { Found: not null, IsOn: false }) return false;
+        SelectAt(point);
+        return true;
+    }
+
     /// <summary>選択ツールのクリック。何も無い所なら選択解除。</summary>
     public MaskSelection? SelectAt(NormPoint point)
     {
         Selection = SelectedPage is { } p ? MaskHitTest.Hit(p.State, point) : null;
+        // オフの「見つかった項目」は、押すだけで塗る対象になる（外すのは Delete か一覧）
+        if (Selection is { Kind: SelectionKind.Candidate } s && SelectedPage is { } page && !IsBusy
+            && page.State.Candidates.FirstOrDefault(c => c.Id == s.CandidateId) is { Found: { } kind } hit)
+        {
+            _expandedKinds.Add(kind);
+            if (hit.IsOn) RebuildCandidates(); else SetCandidateOn(hit.Id, true);
+        }
         if (Selection is null && SelectedTextId is not null) SelectText(null);
         return Selection;
     }
@@ -689,6 +714,21 @@ public sealed partial class MainViewModel : ObservableObject
         if (SelectedPage is not { } p || IsBusy) return;
         p.State.SetCandidateOn(id, isOn);
         AfterEdit();
+    }
+
+    public void SetFoundOn(FieldKind kind, bool isOn)
+    {
+        if (SelectedPage is not { } p || IsBusy) return;
+        p.State.SetFoundOn(kind, isOn);
+        AfterEdit();
+    }
+
+    /// <summary>一覧で 1 件を選び直したら、画像の上でどれか分かるように選択の枠も移す。</summary>
+    private void SetFoundItemOn(Guid id, bool isOn)
+    {
+        if (SelectedPage is null || IsBusy) return;
+        Selection = MaskSelection.Candidate(id);
+        SetCandidateOn(id, isOn);
     }
 
     private void Undo()
@@ -744,13 +784,23 @@ public sealed partial class MainViewModel : ObservableObject
     private void RebuildCandidates()
     {
         CandidateItems.Clear();
+        FoundGroups.Clear();
         if (SelectedPage is { } p)
         {
             var preset = _presets.GetValueOrDefault(p.State.Type);
-            foreach (var c in p.State.Candidates)
+            foreach (var c in p.State.Candidates.Where(c => c.Found is null))
                 CandidateItems.Add(new CandidateViewModel(c, SetCandidateOn, CandidateBuilder.DisplayText(preset, c, _english)));
+            foreach (var g in p.State.Candidates.Where(c => c.Found is not null).GroupBy(c => c.Found!.Value).OrderBy(g => g.Key))
+                FoundGroups.Add(new FoundGroupViewModel(
+                    g.Key,
+                    g.Select((c, i) => new CandidateViewModel(c, SetFoundItemOn, ($"{g.Key.Label(_english)} {i + 1}", g.Key.Basis(_english)))).ToList(),
+                    _english, _expandedKinds.Contains(g.Key), SetFoundOn,
+                    (k, open) => { if (open) _expandedKinds.Add(k); else _expandedKinds.Remove(k); }));
         }
         OnPropertyChanged(nameof(HasNoCandidates));
+        OnPropertyChanged(nameof(IsCandidatesHeadingVisible));
+        OnPropertyChanged(nameof(HasFoundFields));
+        OnPropertyChanged(nameof(HidesSeveralIdentityFields));
     }
 
     private void RefreshCommands()

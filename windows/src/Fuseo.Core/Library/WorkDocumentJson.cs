@@ -53,7 +53,7 @@ public static class WorkDocumentJson
 
     /// <summary>
     /// JSON 文字列にする（書く前にも <see cref="Validate"/> を通す＝壊れた物を保存しない）。
-    /// 版は**中身から決める**（文字枠が 1 つでもあれば <see cref="WorkDocument.SchemaVersionWithTexts"/>、無ければ
+    /// 版は**中身から決める**（見つかった項目があれば <see cref="WorkDocument.SchemaVersionWithFoundFields"/>、文字枠が 1 つでもあれば <see cref="WorkDocument.SchemaVersionWithTexts"/>、無ければ
     /// <see cref="WorkDocument.CurrentSchemaVersion"/>）。呼び出し側が版を間違えても文字入りを古い版の番号で書かない。
     /// </summary>
     public static string Serialize(WorkDocument doc)
@@ -65,7 +65,8 @@ public static class WorkDocumentJson
 
     /// <summary>書くときの版（文字枠があるときだけ 1 つ上げる・§11.3）。</summary>
     public static string SchemaVersionFor(WorkDocument doc) =>
-        doc.Pages.Any(p => p.Texts.Count > 0) ? WorkDocument.SchemaVersionWithTexts : WorkDocument.CurrentSchemaVersion;
+        doc.Pages.Any(p => p.Candidates.Any(c => c.Source == CandidateSource.Found)) ? WorkDocument.SchemaVersionWithFoundFields
+        : doc.Pages.Any(p => p.Texts.Count > 0) ? WorkDocument.SchemaVersionWithTexts : WorkDocument.CurrentSchemaVersion;
 
     public static byte[] SerializeToUtf8(WorkDocument doc) => Encoding.UTF8.GetBytes(Serialize(doc));
 
@@ -102,7 +103,8 @@ public static class WorkDocumentJson
     public static void Validate(WorkDocument doc)
     {
         Require(doc is not null, "document が null");
-        Require(doc!.SchemaVersion is WorkDocument.CurrentSchemaVersion or WorkDocument.SchemaVersionWithTexts,
+        Require(doc!.SchemaVersion is WorkDocument.CurrentSchemaVersion or WorkDocument.SchemaVersionWithTexts
+                    or WorkDocument.SchemaVersionWithFoundFields,
                 $"版が違う: {doc.SchemaVersion}");
         Require(doc.Origin == WorkDocument.OriginTopLeft, $"原点が違う: {doc.Origin}");
         Require(doc.Id != Guid.Empty, "id が空");
@@ -144,6 +146,7 @@ public static class WorkDocumentJson
             Require(c.RuleId is not null && c.Label is not null && c.Basis is not null, $"{at}.candidates の文字列が null");
             Require(IsValidRect(c.Box), $"{at}.candidates の box が範囲外");
             Require(Enum.IsDefined(c.Source), $"{at}.candidates の source が不正");
+            Require(c.Source == CandidateSource.Found ? c.Found is { } k && Enum.IsDefined(k) : c.Found is null, $"{at}.candidates の field が不正");
             Require(c.Confidence is null || (float.IsFinite(c.Confidence.Value) && c.Confidence is >= 0 and <= 1),
                     $"{at}.candidates の confidence が範囲外");
         }
@@ -358,7 +361,7 @@ public static class WorkDocumentJson
     }
 
     /// <summary>
-    /// Mac の MaskCandidate と同じ形: id・ruleID・label・box・source{kind, detector}・confidence・isOn・basis。
+    /// Mac の MaskCandidate と同じ形: id・ruleID・label・box・source{kind, detector / field}・confidence・isOn・basis。
     /// id は保存・復元で保持する。
     /// </summary>
     private sealed class MaskCandidateConverter : JsonConverter<MaskCandidate>
@@ -368,7 +371,7 @@ public static class WorkDocumentJson
             Guid? id = null;
             string? ruleId = null, label = null, basis = null;
             NormRect? box = null;
-            (CandidateSource Source, DetectorId? Detector)? source = null;
+            (CandidateSource Source, DetectorId? Detector, FieldKind? Found)? source = null;
             float? confidence = null;
             var hasConfidence = false;
             bool? isOn = null;
@@ -395,27 +398,30 @@ public static class WorkDocumentJson
                 || isOn is null || !hasConfidence)
                 throw new JsonException("候補の項目が揃っていない");
             return new MaskCandidate(id.Value, ruleId, label, box.Value, source.Value.Source, source.Value.Detector,
-                                     confidence, isOn.Value, basis);
+                                     confidence, isOn.Value, basis, source.Value.Found);
         }
 
-        private static (CandidateSource, DetectorId?) ReadSource(ref Utf8JsonReader reader, JsonSerializerOptions options)
+        private static (CandidateSource, DetectorId?, FieldKind?) ReadSource(ref Utf8JsonReader reader, JsonSerializerOptions options)
         {
             string? kind = null;
             DetectorId? detector = null;
+            FieldKind? field = null;
             BeginObject(ref reader);
             while (NextProperty(ref reader, out var name))
             {
                 switch (name)
                 {
                     case "kind": kind = reader.GetString(); break;
+                    case "field": field = JsonSerializer.Deserialize<FieldKind>(ref reader, options); break;
                     case "detector": detector = JsonSerializer.Deserialize<DetectorId>(ref reader, options); break;
                     default: reader.Skip(); break;
                 }
             }
             return kind switch
             {
-                "fixedRegion" when detector is null => (CandidateSource.FixedRegion, null),
-                "detector" when detector is not null => (CandidateSource.Detector, detector),
+                "fixedRegion" when detector is null && field is null => (CandidateSource.FixedRegion, null, null),
+                "detector" when detector is not null && field is null => (CandidateSource.Detector, detector, null),
+                "found" when field is not null && detector is null => (CandidateSource.Found, null, field),
                 _ => throw new JsonException($"source が不正: {kind}"),
             };
         }
@@ -435,6 +441,12 @@ public static class WorkDocumentJson
                 writer.WriteString("kind", "detector");
                 writer.WritePropertyName("detector");
                 JsonSerializer.Serialize(writer, d, options);
+            }
+            else if (value.Source == CandidateSource.Found && value.Found is { } f && value.Detector is null)
+            {
+                writer.WriteString("kind", "found");
+                writer.WritePropertyName("field");
+                JsonSerializer.Serialize(writer, f, options);
             }
             else if (value.Source == CandidateSource.FixedRegion && value.Detector is null)
             {

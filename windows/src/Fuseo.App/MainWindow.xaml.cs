@@ -221,6 +221,7 @@ public partial class MainWindow : Window
             case EditorTool.Rect:
                 _drag = DragMode.Rect;
                 _dragStart = p;
+                _dragStartScreen = e.GetPosition(Viewport);
                 Overlay.DraftRect = NormRect.FromPoints(p, p);
                 break;
             case EditorTool.Brush:
@@ -303,6 +304,10 @@ public partial class MainWindow : Window
                 _vm.CommitTextBox(textId, textOriginal);
                 break;
             case DragMode.Rect:
+                // 動かさずに押しただけなら、「見つかった項目」の点線の枠を選ぶ（最初の道具が矩形なので、道具を替えずに選べるように）
+                if (Math.Abs(screenNow.X - screenStart.X) < SystemParameters.MinimumHorizontalDragDistance
+                    && Math.Abs(screenNow.Y - screenStart.Y) < SystemParameters.MinimumVerticalDragDistance
+                    && _vm.TurnOnFoundAt(startPoint)) break;
                 _vm.AddRect(NormRect.FromPoints(startPoint, p));
                 break;
             case DragMode.Brush:

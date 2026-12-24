@@ -50,7 +50,7 @@
   <data name="PageMaskCount" xml:space="preserve"><value>マスク {0}</value></data>
   <data name="DocumentTypeLabel" xml:space="preserve"><value>書類の種類</value></data>
   <data name="ChecklistHeading" xml:space="preserve"><value>この書類で普通伏せる欄</value></data>
-  <data name="ChecklistNote" xml:space="preserve"><value>自動で見つけた箇所は下の「自動検出の候補」に出ます（初期の ON/OFF は欄ごとに違います）。見つからない欄は手で塗ってください。チェックは自分用の目印です。</value></data>
+  <data name="ChecklistNote" xml:space="preserve"><value>自動で見つけた箇所は上の「自動検出の候補」に出ます（初期の ON/OFF は欄ごとに違います）。見つからない欄は手で塗ってください。チェックは自分用の目印です。</value></data>
   <data name="ChecklistManualGuide" xml:space="preserve"><value>手動で塗ってください</value></data>
   <data name="ChecklistAutoDetect" xml:space="preserve"><value>自動で探します</value></data>
   <data name="ChecklistTextDetect" xml:space="preserve"><value>自動で探します（見つからなければ手で塗ってください）</value></data>
@@ -60,6 +60,12 @@
   <data name="ChecklistTextThenCrop" xml:space="preserve"><value>自動で探します（見つからなければ、切り抜くと位置で候補になります）</value></data>
   <data name="CandidatesHeading" xml:space="preserve"><value>自動検出の候補</value></data>
   <data name="CandidatesEmpty" xml:space="preserve"><value>候補はありません。必要な箇所は手で塗ってください。</value></data>
+  <data name="FoundHeading" xml:space="preserve"><value>見つかった項目</value></data>
+  <data name="FoundGuide" xml:space="preserve"><value>塗りたい項目を選んでください。画像の点線の枠を押しても選べます。</value></data>
+  <data name="FoundCount" xml:space="preserve"><value>{0} 件</value></data>
+  <data name="FoundExpandName" xml:space="preserve"><value>{0} {1} 件を 1 つずつ選ぶ</value></data>
+  <data name="FoundNotice" xml:space="preserve"><value>見つからない欄もあります。写真では特に、電話番号や郵便番号を見落とすことがあります。画面で確かめ、足りない所は手で塗ってください。</value></data>
+  <data name="FoundIdentityWarning" xml:space="preserve"><value>氏名・住所・生年月日は、提出先が本人確認に使うことの多い項目です。塗ってよいか、先に提出先へ確かめてください。</value></data>
   <data name="BannerClose" xml:space="preserve"><value>注意書きを閉じる</value></data>
   <data name="StatusImporting" xml:space="preserve"><value>読み込んでいます…</value></data>
   <data name="StatusImported" xml:space="preserve"><value>{0} ページを読み込みました</value></data>

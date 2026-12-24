@@ -114,6 +114,36 @@ public sealed class CandidateViewModel(MaskCandidate candidate, Action<Guid, boo
     }
 }
 
+/// <summary>「見つかった項目」の種類 1 つ。まとめて選ぶか、開いて 1 件ずつ選ぶ。</summary>
+public sealed class FoundGroupViewModel(
+    FieldKind kind, IReadOnlyList<CandidateViewModel> items, bool english, bool expanded,
+    Action<FieldKind, bool> setOn, Action<FieldKind, bool> setExpanded) : ObservableObject
+{
+    public string Label => kind.Label(english);
+    public string Basis => kind.Basis(english);
+    public IReadOnlyList<CandidateViewModel> Items => items;
+    public int Count => items.Count;
+    /// <summary>2 件以上あるときだけ、開いて 1 件ずつ選べる。</summary>
+    public bool HasSeveral => items.Count > 1;
+    public string ExpandText => string.Format(Strings.FoundCount, Count) + (expanded ? " ▴" : " ▾");
+    public string ToggleId => $"found.{kind}.toggle";
+    public string ExpandId => $"found.{kind}.expand";
+    public string ExpandName => string.Format(Strings.FoundExpandName, Label, Count);
+
+    /// <summary>全部オン = true・全部オフ = false・一部だけ = null（中間の表示）。押すと全部オンか全部オフになる。</summary>
+    public bool? IsOn
+    {
+        get => items.All(i => i.IsOn) ? true : items.Any(i => i.IsOn) ? null : false;
+        set => setOn(kind, IsOn != true);
+    }
+
+    public bool IsExpanded
+    {
+        get => expanded;
+        set { expanded = value; setExpanded(kind, value); OnPropertyChanged(); OnPropertyChanged(nameof(ExpandText)); }
+    }
+}
+
 /// <summary>書き出しシートのプレビュー 1 枚（焼き込み済みの画像そのもの）。</summary>
 public sealed class PreviewItem(int number, BurnedPage page)
 {

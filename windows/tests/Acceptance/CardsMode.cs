@@ -61,6 +61,10 @@ static class CardsMode
             Check(page.CardFramed == e.GetProperty("cardFramed").GetBoolean(), $"カード 1 枚の判定 {page.CardFramed}");
             Check(!page.TypeIsManual, "種別が手動になっている");
 
+            // 件数を確かめるのはプリセットの候補だけ。「見つかった項目」（初期値オフ）は件数を添えて出す（検出の精度は fields モードで測る）
+            var ruled = page.Candidates.Where(c => c.Source != CandidateSource.Found).ToList();
+            var found = page.Candidates.Where(c => c.Source == CandidateSource.Found).ToList();
+            Check(found.All(c => !c.IsOn), "見つかった項目が最初からオン");
             var detected = page.Candidates.Where(c => c.Source == CandidateSource.Detector && c.Detector is not null)
                 .GroupBy(c => Name(c.Detector!.Value)).ToDictionary(g => g.Key, g => g.Count());
             int Count(string d) => detected.GetValueOrDefault(d);
@@ -70,7 +74,7 @@ static class CardsMode
                 foreach (var m in max.EnumerateObject())
                     Check(Count(m.Name) <= m.Value.GetInt32(), $"{m.Name} {Count(m.Name)} 件（最大 {m.Value.GetInt32()}）");
             if (e.TryGetProperty("maxTotal", out var maxTotal))
-                Check(page.Candidates.Count <= maxTotal.GetInt32(), $"候補 {page.Candidates.Count} 件（最大 {maxTotal.GetInt32()}）");
+                Check(ruled.Count <= maxTotal.GetInt32(), $"候補 {ruled.Count} 件（最大 {maxTotal.GetInt32()}）");
             var position = page.Candidates.Count(c => c.Source == CandidateSource.FixedRegion);
             Check(position == e.GetProperty("position").GetInt32(), $"位置の候補 {position} 件（期待 {e.GetProperty("position").GetInt32()}）");
 
@@ -90,16 +94,16 @@ static class CardsMode
             foreach (var s in secrets)
                 Check(!texts.Any(t => t.Contains(s, StringComparison.Ordinal)), "生の番号が候補の文言に出ている");
 
-            var detail = page.Candidates.GroupBy(c => c.Source == CandidateSource.FixedRegion ? "position" : Name(c.Detector!.Value))
+            var detail = ruled.GroupBy(c => c.Source == CandidateSource.FixedRegion ? "position" : Name(c.Detector!.Value))
                 .Select(g => $"{g.Key}×{g.Count()}").ToList();
-            Report(file.Name, type, page.Rotation, detail, problems, sw.ElapsedMilliseconds, page.Candidates.Count);
+            Report(file.Name, type, page.Rotation, detail, problems, sw.ElapsedMilliseconds, ruled.Count, found.Count);
         }
 
-        void Report(string name, string type, int turns, List<string> detail, List<string> problems, long ms, int total = 0)
+        void Report(string name, string type, int turns, List<string> detail, List<string> problems, long ms, int total = 0, int found = 0)
         {
             var ok = problems.Count == 0;
             if (!ok) fails++;
-            var line = $"{name,-18} 種別={type,-18} 向き={turns} 候補={total}（{string.Join(" ", detail)}） {ms,5}ms  {(ok ? "OK" : "NG: " + string.Join(" / ", problems))}";
+            var line = $"{name,-18} 種別={type,-18} 向き={turns} 候補={total}（{string.Join(" ", detail)}） 見つかった項目={found} {ms,5}ms  {(ok ? "OK" : "NG: " + string.Join(" / ", problems))}";
             summary.Add(line);
             Console.WriteLine(line);
         }

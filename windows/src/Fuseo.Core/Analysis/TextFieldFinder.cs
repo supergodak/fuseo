@@ -1,14 +1,12 @@
 using System.Text;
 using System.Text.RegularExpressions;
 using Fuseo.Core.Geometry;
+using Fuseo.Core.Model;
 
 namespace Fuseo.Core.Analysis;
 
-/// <summary>書類の種類を問わず、文字の形と見出しで見つける項目（docs/field-selection-design.md）。並びは一覧に出す順。</summary>
-public enum FieldKind { Name, Address, PostalCode, BirthDate, Phone, Email, Code, Date }
-
-/// <summary>見つかった項目。Box は塗る範囲（余白前・左上原点）。MaskedDescription は一部を伏せた表示。</summary>
-public sealed record FoundField(FieldKind Kind, NormRect Box, string MaskedDescription);
+/// <summary>見つかった項目。Box は塗る範囲（余白前・左上原点）。**読み取った文字は一部でも持たない**（Windows は文字認識の結果を保存しないため）。</summary>
+public sealed record FoundField(FieldKind Kind, NormRect Box);
 
 /// <summary>
 /// OCR から住所・電話番号などを**文字の形と見出しだけ**で探す（Mac 版 TextFieldFinder.swift の写し）。
@@ -62,7 +60,7 @@ public static class TextFieldFinder
                         kinds[j] = FieldKind.Address;
 
         return lines.SelectMany(l => l).Where(i => kinds[i] is not null)
-            .Select(i => new FoundField(kinds[i]!.Value, items[i].Box, Masked(texts[i])))
+            .Select(i => new FoundField(kinds[i]!.Value, items[i].Box))
             .OrderBy(f => f.Kind).ToList();   // OrderBy は安定ソート＝種類の中は上から
     }
 
@@ -222,11 +220,4 @@ public static class TextFieldFinder
     /// <summary>Windows OCR の枠は文字ぎりぎりで Mac より低いので、行間の許容は 2 倍（Mac は 1.5 倍）。</summary>
     private static bool IsDirectlyBelow(NormRect b, NormRect a) =>
         Math.Abs(a.X - b.X) < 0.05 && b.Y - a.Bottom < 2.0 * Math.Max(a.H, b.H);
-
-    /// <summary>一部を伏せた表示。先頭 2 文字だけ残す（番号は末尾 2 桁も）。</summary>
-    internal static string Masked(string s)
-    {
-        if (s.Length <= 4) return s[..Math.Min(1, s.Length)] + "***";
-        return s[..2] + "***" + (char.IsAsciiDigit(s[^1]) && s.Length > 6 ? s[^2..] : "");
-    }
 }

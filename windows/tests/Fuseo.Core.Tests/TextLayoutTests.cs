@@ -401,7 +401,7 @@ public class TextLayoutTests
     {
         var json = WorkDocumentJson.Serialize(WorkDocumentJsonTests.Sample());
         Assert.Empty(WorkDocumentJson.Parse(json.Replace("fuseo-win/1", "fuseo-win/2")).Pages[0].Texts);
-        Assert.Throws<WorkDocumentFormatException>(() => WorkDocumentJson.Parse(json.Replace("fuseo-win/1", "fuseo-win/3")));
+        Assert.Throws<WorkDocumentFormatException>(() => WorkDocumentJson.Parse(json.Replace("fuseo-win/1", "fuseo-win/9")));
         Assert.Empty(WorkDocumentJson.Parse(json).Pages[0].Texts);   // 0.2.x の作業は文字なしとして読める
     }
 

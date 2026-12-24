@@ -59,6 +59,12 @@ UI オートメーション（System.Windows.Automation）で行い、結果は�
 | 「文字を読み直す」（回してから読み直す → 候補の作り直し → 元に戻す 1 回で戻る・回転は別の 1 回） | AutoDetectTests.Reread_AfterRotating_RebuildsCandidates_OneUndoRestores |
 | 切り抜きの案内（机の上の小さなカード）→ 切り抜くと案内が消えて固定領域（性別・臓器提供）の候補・元に戻す | AutoDetectTests.CardOnDesk_ShowsCropHint_CropMakesFixedRegionCandidates |
 
+## 見つかった項目（書類の種類を問わない・v0.5）
+
+| 操作 | テスト |
+|---|---|
+| 最初はすべてオフ・種類でまとめて・開いて 1 件だけ・画像の枠のクリックで選ぶ・提出先への注意・書き出しで選んだ所だけ黒い・保存形式 fuseo-win/3 に読み取った文字が入らない・開き直して同じ | FoundFieldsTests.ChooseByKind_ByItem_AndByClick_PaintsOnlyChosen_SurvivesReopen |
+
 ## フォルダ一括処理・一覧（W9-4・受け入れ W9-5）
 
 | 操作 | テスト |

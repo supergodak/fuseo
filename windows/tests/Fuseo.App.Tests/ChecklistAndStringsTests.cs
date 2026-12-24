@@ -103,7 +103,7 @@ public class ChecklistTests
     [Fact]
     public void TopNote_SaysCandidatesAreListedBelow()
     {
-        Assert.Equal("自動で見つけた箇所は下の「自動検出の候補」に出ます（初期の ON/OFF は欄ごとに違います）。見つからない欄は手で塗ってください。チェックは自分用の目印です。",
+        Assert.Equal("自動で見つけた箇所は上の「自動検出の候補」に出ます（初期の ON/OFF は欄ごとに違います）。見つからない欄は手で塗ってください。チェックは自分用の目印です。",
             Strings.Get(nameof(Strings.ChecklistNote), null));
         Assert.DoesNotContain("自動では塗られません", Strings.Get(nameof(Strings.ChecklistNote), null));
         Assert.StartsWith("Areas found automatically", Strings.Get(nameof(Strings.ChecklistNote), En));

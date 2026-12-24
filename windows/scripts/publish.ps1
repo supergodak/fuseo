@@ -60,10 +60,14 @@ foreach ($rid in $Rids) {
     if ($LASTEXITCODE -ne 0) { throw "dotnet publish に失敗: $rid" }
 
     # 配布用の exe に試験用の口が入っていないこと（exe は圧縮されて文字列が見えないので、元の Fuseo.dll を調べる）
-    $dll = Get-ChildItem "$root\src\Fuseo.App\obj\Release" -Recurse -Filter Fuseo.dll | Where-Object { $_.FullName -like "*\$rid\*" } | Sort-Object LastWriteTime | Select-Object -Last 1
-    if (-not $dll) { throw "点検用の Fuseo.dll が見つからない: $rid" }
+    # obj には中身のない参照用の Fuseo.dll（ref\・refint\）もできる。それを調べると必ず「口なし」になるので、本体を 1 つに決めて調べる
+    $dlls = @(Get-ChildItem "$root\src\Fuseo.App\obj\Release" -Recurse -Filter Fuseo.dll | Where-Object { $_.Directory.Name -eq $rid })
+    if ($dlls.Count -ne 1) { throw "点検用の Fuseo.dll が 1 つに決まらない（$($dlls.Count) 個）: $rid" }
+    $dll = $dlls[0]
     $bytes = [System.IO.File]::ReadAllBytes($dll.FullName)
-    $hasHook = [System.Text.Encoding]::Unicode.GetString($bytes).Contains('FUSEO_DATA_DIR')
+    # dll の中の文字列（UTF-16）は奇数バイト目から始まることもある。ずらした両方で探さないと見逃す
+    $utf16 = [System.Text.Encoding]::Unicode
+    $hasHook = $utf16.GetString($bytes).Contains('FUSEO_DATA_DIR') -or $utf16.GetString($bytes, 1, $bytes.Length - 1).Contains('FUSEO_DATA_DIR')
     if ($Testing -and -not $hasHook) { throw "E2E 用なのに FUSEO_DATA_DIR が入っていない: $rid" }
     if (-not $Testing -and $hasHook) { throw "配布用の exe に試験用の口（FUSEO_DATA_DIR）が入っている: $rid" }
     Write-Host "    試験用の口: $(if ($hasHook) { 'あり（E2E 用）' } else { 'なし（配布用）' })"

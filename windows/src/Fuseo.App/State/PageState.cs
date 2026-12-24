@@ -243,6 +243,18 @@ public sealed partial class PageState
         Commit(_current with { Candidates = list });
     }
 
+    /// <summary>見つかった項目を種類ごとにまとめてオン・オフする（1 回の変更として Undo で戻せる）。</summary>
+    public void SetFoundOn(FieldKind kind, bool isOn)
+    {
+        CommitTextEditing();
+        if (!Candidates.Any(c => c.Found == kind && c.IsOn != isOn)) return;
+        Commit(_current with { Candidates = Candidates.Select(c => c.Found == kind ? c with { IsOn = isOn } : c).ToList() });
+    }
+
+    /// <summary>氏名・住所・生年月日のうち 2 種類以上を塗ることになっているか（提出先が確認できなくなるおそれ）。</summary>
+    public bool HidesSeveralIdentityFields =>
+        Candidates.Where(c => c.IsOn && c.Found is { } k && k.IsIdentityField()).Select(c => c.Found).Distinct().Count() >= 2;
+
     /// <summary>候補を差し替える。Undo で戻せる。</summary>
     public void ReplaceCandidates(IEnumerable<MaskCandidate> candidates)
     {

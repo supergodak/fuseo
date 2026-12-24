@@ -80,7 +80,8 @@ public sealed partial class MainViewModel
                     }
                     catch (Exception e) when (e is not OutOfMemoryException) { bad = true; Log("文字の読み取り", e); }
                 }
-                var f = new PageFindings(rotation, analysis?.Ocr, qrBoxes.ToList(), faceBoxes.ToList());
+                var f = new PageFindings(rotation, analysis?.Ocr, qrBoxes.ToList(), faceBoxes.ToList(),
+                                         PageFindings.AspectOf(bmp, rotation));
                 return (bmp, f, analysis?.Classification.Type, bad);
             });
             // 利用者が選んだ種別はそのまま。自動のままなら判定結果に置き換える（読めなかったら今の種別のまま）。

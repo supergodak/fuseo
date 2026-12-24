@@ -34,6 +34,12 @@ public sealed record WorkDocument
     /// </summary>
     public const string SchemaVersionWithTexts = "fuseo-win/2";
 
+    /// <summary>
+    /// 「見つかった項目」の候補（<see cref="CandidateSource.Found"/>）が 1 つでもある作業の版（文字枠の有無は問わない）。
+    /// 0.4.x はこの候補を読めないので、知らない版として拒否させる。無ければ今までの版のまま書く。
+    /// </summary>
+    public const string SchemaVersionWithFoundFields = "fuseo-win/3";
+
     /// <summary>座標の原点（Mac 版は左下原点なので、将来 Mac 側で読むときの判別子として明示する）。</summary>
     public const string OriginTopLeft = "topLeft";
 

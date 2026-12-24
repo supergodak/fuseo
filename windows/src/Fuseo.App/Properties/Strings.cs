@@ -87,6 +87,12 @@ public static class Strings
     public static string ChecklistTextThenCrop => Get(nameof(ChecklistTextThenCrop));
     public static string CandidatesHeading => Get(nameof(CandidatesHeading));
     public static string CandidatesEmpty => Get(nameof(CandidatesEmpty));
+    public static string FoundHeading => Get(nameof(FoundHeading));
+    public static string FoundGuide => Get(nameof(FoundGuide));
+    public static string FoundCount => Get(nameof(FoundCount));
+    public static string FoundExpandName => Get(nameof(FoundExpandName));
+    public static string FoundNotice => Get(nameof(FoundNotice));
+    public static string FoundIdentityWarning => Get(nameof(FoundIdentityWarning));
     public static string BannerClose => Get(nameof(BannerClose));
     public static string StatusImporting => Get(nameof(StatusImporting));
     public static string StatusImported => Get(nameof(StatusImported));

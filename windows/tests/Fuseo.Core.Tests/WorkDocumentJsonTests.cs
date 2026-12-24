@@ -360,7 +360,7 @@ public class WorkDocumentJsonTests
     [InlineData("\"manualRotation\": 1", "\"manualRotation\": -1")]                                    // 負の回転
     [InlineData("\"manualRotation\": 1", "\"manualRotation\": 4")]                                     // 範囲外の回転
     [InlineData("\"manualRotation\": 1", "\"manualRotation\": 1.5")]                                   // 小数の回転
-    [InlineData("\"schemaVersion\": \"fuseo-win/1\"", "\"schemaVersion\": \"fuseo-win/3\"")]          // 知らない版（文字入りの fuseo-win/2 は受け付ける・§11.3）
+    [InlineData("\"schemaVersion\": \"fuseo-win/1\"", "\"schemaVersion\": \"fuseo-win/9\"")]          // 知らない版（文字入りの 2・見つかった項目ありの 3 は受け付ける・§11.3）
     [InlineData("\"schemaVersion\": \"fuseo-win/1\"", "\"schemaVersion\": 1")]                         // Mac 形式の版
     [InlineData("\"origin\": \"topLeft\"", "\"origin\": \"bottomLeft\"")]                              // 原点違い
     [InlineData("\"coordinateFrame\": \"rotatedImage\"", "\"coordinateFrame\": \"original\"")]         // 座標系違い

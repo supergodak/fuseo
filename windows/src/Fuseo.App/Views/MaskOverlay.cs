@@ -20,6 +20,7 @@ public sealed class MaskOverlay : FrameworkElement
     private static readonly Brush ManualEdge = Freeze(new SolidColorBrush(Color.FromRgb(230, 81, 0)));
     private static readonly Brush CandidateFill = Freeze(new SolidColorBrush(Color.FromArgb(150, 0, 0, 0)));
     private static readonly Brush CandidateEdge = Freeze(new SolidColorBrush(Color.FromRgb(21, 101, 192)));
+    private static readonly Brush FoundIdleEdge = Freeze(new SolidColorBrush(Color.FromArgb(130, 21, 101, 192)));
     private static readonly Brush SelectedEdge = Freeze(new SolidColorBrush(Color.FromRgb(255, 214, 0)));
     private static readonly Brush DraftFill = Freeze(new SolidColorBrush(Color.FromArgb(110, 230, 81, 0)));
     private static readonly Brush TextFrameEdge = Freeze(new SolidColorBrush(Color.FromRgb(21, 101, 192)));
@@ -87,6 +88,7 @@ public sealed class MaskOverlay : FrameworkElement
             var selected = Selection is { Kind: SelectionKind.Candidate } s && s.CandidateId == c.Id;
             var pen = new Pen(selected ? SelectedEdge : CandidateEdge, selected ? t * 2 : t);
             if (!c.IsOn) pen.DashStyle = dash;
+            if (!c.IsOn && !selected && c.Found is not null) pen.Brush = FoundIdleEdge;   // 選ぶ前の「見つかった項目」は薄く
             dc.DrawRectangle(c.IsOn ? CandidateFill : null, pen, r);
         }
 

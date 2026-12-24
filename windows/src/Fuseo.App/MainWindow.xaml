@@ -344,6 +344,60 @@
                             Padding="10,3" Margin="0,8,0,0" ToolTip="{x:Static p:Strings.RereadTextTip}"
                             ToolTipService.ShowOnDisabled="True" AutomationProperties.AutomationId="side.rereadText"/>
 
+                    <!-- 塗る所を選ぶ一覧を先に、説明（チェックリスト）を後に置く（スクロールせずに選べるように） -->
+                    <TextBlock Text="{x:Static p:Strings.CandidatesHeading}" FontWeight="SemiBold" Margin="0,16,0,4"
+                               Visibility="{Binding IsCandidatesHeadingVisible, Converter={StaticResource BoolToVis}}"/>
+                    <TextBlock Text="{x:Static p:Strings.CandidatesEmpty}" TextWrapping="Wrap" FontSize="12" Foreground="#666"
+                               Visibility="{Binding HasNoCandidates, Converter={StaticResource BoolToVis}}"/>
+                    <ItemsControl ItemsSource="{Binding CandidateItems}" AutomationProperties.AutomationId="main.candidates">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <CheckBox IsChecked="{Binding IsOn}" Margin="0,4" ToolTip="{Binding Basis}" AutomationProperties.AutomationId="candidate.toggle">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding Label}"/>
+                                        <TextBlock Text="{Binding ConfidenceText}" Foreground="#666" Margin="6,0,0,0"/>
+                                    </StackPanel>
+                                </CheckBox>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <!-- 見つかった項目（書類の種類を問わない・最初はすべてオフ） -->
+                    <StackPanel Visibility="{Binding HasFoundFields, Converter={StaticResource BoolToVis}}" Margin="0,16,0,0">
+                        <TextBlock Text="{x:Static p:Strings.FoundHeading}" FontWeight="SemiBold"/>
+                        <TextBlock Text="{x:Static p:Strings.FoundGuide}" TextWrapping="Wrap" FontSize="12" Foreground="#666" Margin="0,2,0,4"/>
+                        <ItemsControl ItemsSource="{Binding FoundGroups}" AutomationProperties.AutomationId="found.groups">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0,4">
+                                        <DockPanel>
+                                            <ToggleButton DockPanel.Dock="Right" IsChecked="{Binding IsExpanded}" Content="{Binding ExpandText}" Padding="6,1"
+                                                          Visibility="{Binding HasSeveral, Converter={StaticResource BoolToVis}}"
+                                                          AutomationProperties.AutomationId="{Binding ExpandId}" AutomationProperties.Name="{Binding ExpandName}"/>
+                                            <CheckBox IsChecked="{Binding IsOn}" Content="{Binding Label}" VerticalAlignment="Center"
+                                                      AutomationProperties.AutomationId="{Binding ToggleId}"/>
+                                        </DockPanel>
+                                        <TextBlock Text="{Binding Basis}" TextWrapping="Wrap" FontSize="11" Foreground="#666" Margin="20,2,0,0"/>
+                                        <ItemsControl ItemsSource="{Binding Items}" Margin="20,2,0,0"
+                                                      Visibility="{Binding IsExpanded, Converter={StaticResource BoolToVis}}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <CheckBox IsChecked="{Binding IsOn}" Content="{Binding Label}" Margin="0,2"
+                                                              AutomationProperties.AutomationId="found.item.toggle"/>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="{x:Static p:Strings.FoundIdentityWarning}" TextWrapping="Wrap" FontSize="12" Foreground="#B45309" Margin="0,4,0,0"
+                                   Visibility="{Binding HidesSeveralIdentityFields, Converter={StaticResource BoolToVis}}"
+                                   AutomationProperties.AutomationId="found.identityWarning"/>
+                        <TextBlock Text="{x:Static p:Strings.FoundNotice}" TextWrapping="Wrap" FontSize="12" Foreground="#666" Margin="0,4,0,0"
+                                   AutomationProperties.AutomationId="found.notice"/>
+                    </StackPanel>
+
                     <TextBlock Text="{x:Static p:Strings.ChecklistHeading}" FontWeight="SemiBold" Margin="0,16,0,0"/>
                     <TextBlock Text="{x:Static p:Strings.ChecklistNote}" TextWrapping="Wrap" FontSize="11" Foreground="#666" Margin="0,2,0,6"/>
                     <ItemsControl ItemsSource="{Binding Checklist}" AutomationProperties.AutomationId="main.checklist">
@@ -364,22 +418,6 @@
                                         <TextBlock Text="{Binding Basis}" TextWrapping="Wrap" FontSize="11" Foreground="#666" Margin="0,2,0,0"/>
                                     </StackPanel>
                                 </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-
-                    <TextBlock Text="{x:Static p:Strings.CandidatesHeading}" FontWeight="SemiBold" Margin="0,16,0,4"/>
-                    <TextBlock Text="{x:Static p:Strings.CandidatesEmpty}" TextWrapping="Wrap" FontSize="12" Foreground="#666"
-                               Visibility="{Binding HasNoCandidates, Converter={StaticResource BoolToVis}}"/>
-                    <ItemsControl ItemsSource="{Binding CandidateItems}" AutomationProperties.AutomationId="main.candidates">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <CheckBox IsChecked="{Binding IsOn}" Margin="0,4" ToolTip="{Binding Basis}" AutomationProperties.AutomationId="candidate.toggle">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="{Binding Label}"/>
-                                        <TextBlock Text="{Binding ConfidenceText}" Foreground="#666" Margin="6,0,0,0"/>
-                                    </StackPanel>
-                                </CheckBox>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
