@@ -21,6 +21,7 @@ using Fuseo.Input;
 using Fuseo.Input.Detection;
 
 if (args is ["cards", var cardsDir]) return await CardsMode.RunAsync(cardsDir);
+if (args is ["fields", var fieldsDir]) return await FieldsMode.RunAsync(fieldsDir);
 
 var dir = args[0];
 var outDir = Path.Combine(dir, "out"); Directory.CreateDirectory(outDir);

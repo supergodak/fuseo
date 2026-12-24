@@ -147,13 +147,15 @@ public static class FieldDetector
     }
 
     /// <summary>35% = 行間の詰まった隣接行（わずかに触れる）を弾きつつ ±3〜4° の傾きは許す値（Mac と同じ）。</summary>
-    private static bool IsSameLine(OcrItem a, OcrItem b, PipelineTuning tuning)
+    private static bool IsSameLine(OcrItem a, OcrItem b, PipelineTuning tuning) => IsSameLine(a.Box, b.Box, tuning);
+
+    internal static bool IsSameLine(NormRect a, NormRect b, PipelineTuning tuning)
     {
-        var ca = a.Box.Y + a.Box.H / 2;
-        var cb = b.Box.Y + b.Box.H / 2;
+        var ca = a.Y + a.H / 2;
+        var cb = b.Y + b.H / 2;
         if (Math.Abs(ca - cb) < tuning.LineGroupingCenterYTolerance) return true;
-        var overlap = Math.Min(a.Box.Bottom, b.Box.Bottom) - Math.Max(a.Box.Y, b.Box.Y);
-        return overlap >= 0.35 * Math.Min(a.Box.H, b.Box.H);
+        var overlap = Math.Min(a.Bottom, b.Bottom) - Math.Max(a.Y, b.Y);
+        return overlap >= 0.35 * Math.Min(a.H, b.H);
     }
 
     // ---- 免許証番号の位置の手がかり（Windows 固有・§10.10） ----
