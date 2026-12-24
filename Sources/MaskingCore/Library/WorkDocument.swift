@@ -12,12 +12,14 @@ public struct WorkDocument: Codable, Sendable, Equatable {
     /// 保存形式の版。読み込み側は未知の版を拒否する（前方互換の事故防止）。
     /// v2（0.3.0）= ページに文字枠（`texts`）がある。**文字枠が 1 つでもあるときだけ v2 で書き、無ければ v1 のまま**
     /// （古い版が文字入りの作業を開いて保存し、文字が黙って消える事故を防ぐ。文字の無い作業は古い版でも開ける）。
-    public static let currentSchemaVersion = 2
-    public static let supportedSchemaVersions: ClosedRange<Int> = 1...2
+    /// v3（0.5.0）= 候補に「見つかった項目」（`MaskCandidate.Source.found`）がある。古い版は読めないので、あるときだけ v3 で書く。
+    public static let currentSchemaVersion = 3
+    public static let supportedSchemaVersions: ClosedRange<Int> = 1...3
 
     /// 中身から決まる保存形式の版（保存時に `schemaVersion` へ入れる）。
     public var requiredSchemaVersion: Int {
-        pages.contains(where: { !$0.texts.isEmpty }) ? 2 : 1
+        if pages.contains(where: { $0.candidates.contains { $0.foundKind != nil } }) { return 3 }
+        return pages.contains(where: { !$0.texts.isEmpty }) ? 2 : 1
     }
 
     public enum Status: String, Codable, Sendable {

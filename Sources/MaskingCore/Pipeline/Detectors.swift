@@ -163,7 +163,7 @@ public struct VisionFieldDetector: FieldDetecting {
 
     /// 同一行判定: 中心Y差が許容内、または縦区間の重なりが「低い方の文字高の35%以上」。
     /// 35% = 行間が詰まった隣接行（重なってもわずか）を弾きつつ、±3〜4°程度の傾きは許す値。
-    private static func isSameLine(_ a: OCRItem, _ b: OCRItem, tuning: PipelineTuning) -> Bool {
+    static func isSameLine(_ a: OCRItem, _ b: OCRItem, tuning: PipelineTuning) -> Bool {
         let ca = a.box.y + a.box.h / 2
         let cb = b.box.y + b.box.h / 2
         if abs(ca - cb) < tuning.lineGroupingCenterYTolerance { return true }

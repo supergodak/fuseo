@@ -146,7 +146,7 @@ struct CanvasView: View {
                     .position(x: rect.midX, y: rect.midY)
                     .allowsHitTesting(appState.tool == .select && !appState.previewMode)
                     .onTapGesture(count: 2) { page.toggleCandidate(cand.id) }
-                    .onTapGesture { page.selectedCandidateID = cand.id }
+                    .onTapGesture { page.tapCandidate(cand.id) }
                     .accessibilityIdentifier("review.candidate.\(cand.ruleID)")
             }
         }
@@ -162,6 +162,12 @@ struct CanvasView: View {
                 .fill(Color.black.opacity(0.7))
                 .overlay(Rectangle().strokeBorder(selected ? Color.accentColor : Color.black,
                                                   lineWidth: selected ? 3 : 1.5))
+        } else if cand.foundKind != nil && !selected {
+            // 見つかった項目（オフ）は数が多いので、書類が読めるように薄く出す。押すと塗る
+            Rectangle()
+                .fill(Color.accentColor.opacity(0.05))
+                .overlay(Rectangle().strokeBorder(Color.accentColor.opacity(0.45),
+                                                  style: StrokeStyle(lineWidth: 1, dash: [3, 3])))
         } else {
             Rectangle()
                 .strokeBorder(selected ? Color.accentColor : Color.gray,

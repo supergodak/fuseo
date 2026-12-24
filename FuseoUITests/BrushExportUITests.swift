@@ -8,7 +8,11 @@ final class BrushExportUITests: XCTestCase {
     private var app: XCUIApplication!
 
     override func setUp() { continueAfterFailure = false }
-    override func tearDown() { app?.terminate(); app = nil; super.tearDown() }
+    override func tearDown() {
+        app?.terminate(); app = nil
+        cleanup.forEach { try? FileManager.default.removeItem(at: $0) }
+        super.tearDown()
+    }
 
     private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
 
@@ -22,31 +26,21 @@ final class BrushExportUITests: XCTestCase {
         return e.exists && e.isHittable
     }
 
-    func test_brushThenSaveSearchablePDF_coveredTextIsGone() throws {
-        let fixture = UITestFixture.makeTextPNG(top: "KEEP 2468", bottom: "SECRET 1357")
-        let out = FileManager.default.temporaryDirectory
-            .appendingPathComponent("fuseo-brush-\(UUID().uuidString).pdf")
-        defer {
-            try? FileManager.default.removeItem(at: fixture)
-            try? FileManager.default.removeItem(at: out)
-        }
+    private var cleanup: [URL] = []
+
+    private func launch(_ fixture: URL) {
+        cleanup.append(fixture)
         app = XCUIApplication()
         app.launchArguments += ["--uitest", "--uitest-fixture", fixture.path]
         app.launch()
         app.activate()
+    }
 
-        let brush = element("review.tool.brush")
-        XCTAssertTrue(brush.waitForExistence(timeout: 25), "Review へ進んでいない")
-        XCTAssertTrue(waitHittable(brush))
-        brush.click()
-
-        // 下の行（ページの高さの 70% 付近）をブラシで横に塗る
-        let page = element("review.page")
-        XCTAssertTrue(page.waitForExistence(timeout: 8), "ページが見つからない")
-        page.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.70))
-            .press(forDuration: 0.3, thenDragTo: page.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.70)))
-        XCTAssertTrue(element("review.manual.delete.0").waitForExistence(timeout: 8), "ブラシが一覧に出ない")
-
+    /// 書き出しシートから検索可能PDFを保存し、PDF から取れる文字を返す。
+    private func exportSearchableText() throws -> String {
+        let out = FileManager.default.temporaryDirectory
+            .appendingPathComponent("fuseo-export-\(UUID().uuidString).pdf")
+        cleanup.append(out)
         let export = element("review.exportButton")
         XCTAssertTrue(waitHittable(export))
         export.click()
@@ -74,8 +68,40 @@ final class BrushExportUITests: XCTestCase {
 
         let deadline = Date().addingTimeInterval(15)
         while !FileManager.default.fileExists(atPath: out.path) && Date() < deadline { usleep(200_000) }
-        let text = try XCTUnwrap(PDFDocument(url: out)?.string, "PDF が保存されていない")
+        return try XCTUnwrap(PDFDocument(url: out)?.string, "PDF が保存されていない")
+    }
+
+    func test_brushThenSaveSearchablePDF_coveredTextIsGone() throws {
+        launch(UITestFixture.makeTextPNG(top: "KEEP 2468", bottom: "SECRET 1357"))
+
+        let brush = element("review.tool.brush")
+        XCTAssertTrue(brush.waitForExistence(timeout: 25), "Review へ進んでいない")
+        XCTAssertTrue(waitHittable(brush))
+        brush.click()
+
+        // 下の行（ページの高さの 70% 付近）をブラシで横に塗る
+        let page = element("review.page")
+        XCTAssertTrue(page.waitForExistence(timeout: 8), "ページが見つからない")
+        page.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.70))
+            .press(forDuration: 0.3, thenDragTo: page.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.70)))
+        XCTAssertTrue(element("review.manual.delete.0").waitForExistence(timeout: 8), "ブラシが一覧に出ない")
+
+        let text = try exportSearchableText()
         XCTAssertTrue(text.contains("KEEP"), "塗っていない文字は検索できるはず: \(text)")
         XCTAssertFalse(text.contains("SECRET") || text.contains("1357"), "塗った文字が PDF に残っている: \(text)")
+    }
+
+    /// 見つかった項目（電話番号）は最初はオフで、一覧で選ぶと塗られ、PDF の文字からも消える。
+    func test_chooseFoundPhoneNumber_thenItIsGoneFromThePDF() throws {
+        launch(UITestFixture.makeTextPNG(top: "KEEP SAMPLE", bottom: "03-0000-0000"))
+        let toggle = app.checkBoxes["review.found.phone.toggle"].firstMatch
+        XCTAssertTrue(toggle.waitForExistence(timeout: 25), "見つかった項目に電話番号が出ない")
+        XCTAssertEqual(toggle.value as? Int, 0, "最初はオフのはず")
+        XCTAssertTrue(waitHittable(toggle))
+        toggle.click()
+        XCTAssertEqual(toggle.value as? Int, 1)
+        let text = try exportSearchableText()
+        XCTAssertTrue(text.contains("KEEP"), "選んでいない文字は残る: \(text)")
+        XCTAssertFalse(text.contains("0000"), "選んだ電話番号が PDF に残っている: \(text)")
     }
 }

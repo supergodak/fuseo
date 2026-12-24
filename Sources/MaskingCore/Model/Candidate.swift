@@ -6,6 +6,8 @@ public struct MaskCandidate: Identifiable, Sendable, Equatable, Codable {
     public enum Source: Equatable, Sendable {
         case fixedRegion
         case detector(DetectorID)
+        /// 文字の形・見出しで見つけた項目（書類の種類を問わない・初期値は必ずオフ）
+        case found(FieldKind)
     }
 
     public let id: UUID
@@ -40,6 +42,22 @@ public struct MaskCandidate: Identifiable, Sendable, Equatable, Codable {
     }
 }
 
+public extension MaskCandidate {
+    /// 「見つかった項目」の種類（プリセットのルールから出た候補なら nil）。
+    var foundKind: FieldKind? {
+        if case .found(let kind) = source { return kind }
+        return nil
+    }
+
+    /// 見つかった項目を候補にする。**初期値は必ずオフ**。
+    init(found f: TextFieldFinder.Found) {
+        self.init(ruleID: f.kind.ruleID, label: "\(f.kind.label)（\(f.maskedDescription)）",
+                  box: f.box.padded(by: 0.005), source: .found(f.kind), confidence: f.confidence,
+                  isOn: false, basis: f.kind.basis,
+                  labelEn: "\(f.kind.labelEn) (\(f.maskedDescription))", basisEn: f.kind.basisEn)
+    }
+}
+
 // MARK: - 永続化（WP-13）
 //
 // 保存・復元では `id` を**保持する**（Codable 合成の init(from:) は stored property を
@@ -47,9 +65,9 @@ public struct MaskCandidate: Identifiable, Sendable, Equatable, Codable {
 // アプリ層の差分更新が id で紐づくため、開き直したときに同一性が保たれることが要件。
 
 extension MaskCandidate.Source: Codable {
-    private enum CodingKeys: String, CodingKey { case kind, detector }
+    private enum CodingKeys: String, CodingKey { case kind, detector, field }
     /// JSON 上の表現: `{"kind":"fixedRegion"}` / `{"kind":"detector","detector":"myNumber12"}`
-    private enum Kind: String, Codable { case fixedRegion, detector }
+    private enum Kind: String, Codable { case fixedRegion, detector, found }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -58,6 +76,8 @@ extension MaskCandidate.Source: Codable {
             self = .fixedRegion
         case .detector:
             self = .detector(try c.decode(DetectorID.self, forKey: .detector))
+        case .found:
+            self = .found(try c.decode(FieldKind.self, forKey: .field))
         }
     }
 
@@ -69,6 +89,9 @@ extension MaskCandidate.Source: Codable {
         case .detector(let id):
             try c.encode(Kind.detector, forKey: .kind)
             try c.encode(id, forKey: .detector)
+        case .found(let kind):
+            try c.encode(Kind.found, forKey: .kind)
+            try c.encode(kind, forKey: .field)
         }
     }
 }

@@ -333,7 +333,7 @@ final class TextBoxTests: XCTestCase {
 
         // 未知の版は拒否
         let raw = String(decoding: try Data(contentsOf: docURL), as: UTF8.self)
-            .replacingOccurrences(of: "\"schemaVersion\":1", with: "\"schemaVersion\":3")
+            .replacingOccurrences(of: "\"schemaVersion\":1", with: "\"schemaVersion\":99")
         try Data(raw.utf8).write(to: docURL)
         XCTAssertThrowsError(try lib.load(id: doc.id))
     }

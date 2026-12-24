@@ -6,6 +6,8 @@ struct CandidateListView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.undoManager) private var undoManager
     let page: PageState
+    /// 1 件ずつの行を開いている種類
+    @State private var expandedKinds: Set<FieldKind> = []
 
     var body: some View {
         ScrollView {
@@ -82,18 +84,112 @@ struct CandidateListView: View {
 
     private var candidateSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("マスク候補").font(.headline)
+            Text("塗る項目").font(.headline)
             if page.analyzed.candidates.isEmpty {
                 Text("マスク候補が見つかりませんでした。手動ツールで塗ってください。")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("review.candidates.empty")
             } else {
-                ForEach(page.analyzed.candidates) { cand in
+                ForEach(page.ruledCandidates) { cand in
                     candidateRow(cand)
+                }
+                foundSection
+            }
+            // 見つからない欄は画面からは分からないので、候補の有無によらず常に出す
+            Text("見つからない欄もあります。画面で確かめ、足りない所は手で塗ってください。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("review.found.notice")
+        }
+        // 画像の上で枠を選んだら、その種類の行を開く（どれを選んだか一覧で分かるように）
+        .onChange(of: page.selectedCandidateID) { _, id in
+            if let kind = page.analyzed.candidates.first(where: { $0.id == id })?.foundKind { expandedKinds.insert(kind) }
+        }
+    }
+
+    // MARK: - 見つかった項目（種類ごと・初期値オフ）
+
+    @ViewBuilder
+    private var foundSection: some View {
+        let groups = page.foundGroups
+        if !groups.isEmpty {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("見つかった項目").font(.subheadline.weight(.semibold))
+                Text("塗りたい項目を選んでください。画像の点線の枠を押しても選べます。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.top, 4)
+            ForEach(groups, id: \.kind) { group in
+                foundGroupRow(group)
+            }
+            if page.hidesSeveralIdentityFields {
+                Label("氏名・住所・生年月日は、提出先が本人確認に使うことの多い項目です。塗ってよいか提出先に確かめてください。",
+                      systemImage: "exclamationmark.triangle.fill")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("review.found.identityWarning")
+            }
+        }
+    }
+
+    private func foundGroupRow(_ group: (kind: FieldKind, items: [MaskCandidate])) -> some View {
+        let on = group.items.filter(\.isOn).count
+        let expanded = expandedKinds.contains(group.kind)
+        return VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 6) {
+                Toggle(isOn: Binding(get: { on == group.items.count },
+                                     set: { page.setFound(group.kind, on: $0) })) {
+                    Text(group.kind.label)
+                }
+                .labelsHidden()
+                .accessibilityIdentifier("review.found.\(group.kind.rawValue).toggle")
+                Text(group.kind.label).font(.body)
+                Spacer()
+                Button {
+                    if expanded { expandedKinds.remove(group.kind) } else { expandedKinds.insert(group.kind) }
+                } label: {
+                    HStack(spacing: 4) {
+                        Text(verbatim: on > 0 ? "\(on)/\(group.items.count)" : "\(group.items.count)").monospacedDigit()
+                        Image(systemName: expanded ? "chevron.up" : "chevron.down")
+                    }
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("1 件ずつ選ぶ"))
+                .accessibilityIdentifier("review.found.\(group.kind.rawValue).expand")
+            }
+            Text(group.kind.basis)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            if expanded {
+                ForEach(group.items) { cand in
+                    HStack(spacing: 6) {
+                        Toggle(isOn: Binding(get: { cand.isOn }, set: { _ in page.toggleCandidate(cand.id) })) {
+                            Text(cand.label)
+                        }
+                        .labelsHidden()
+                        Text(cand.label).font(.callout)
+                        Spacer()
+                    }
+                    .padding(.vertical, 2)
+                    .padding(.leading, 16)
+                    .background(page.selectedCandidateID == cand.id ? Color.accentColor.opacity(0.12) : Color.clear)
+                    .contentShape(Rectangle())
+                    .onHover { page.selectedCandidateID = $0 ? cand.id : (page.selectedCandidateID == cand.id ? nil : page.selectedCandidateID) }
                 }
             }
         }
+        .padding(6)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("review.found.\(group.kind.rawValue)")
     }
 
     private func candidateRow(_ cand: MaskCandidate) -> some View {
@@ -133,7 +229,7 @@ struct CandidateListView: View {
     private func sourceBadge(_ source: MaskCandidate.Source) -> String {
         switch source {
         case .fixedRegion: return "〈固定〉"
-        case .detector: return "〈自動〉"
+        case .found, .detector: return "〈自動〉"
         }
     }
 

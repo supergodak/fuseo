@@ -36,7 +36,7 @@ do {
 
 print("# 検出パイプライン測定結果（MaskingPipeline）\n")
 
-var summary: [(name: String, rectified: Bool, type: String, candidates: Int)] = []
+var summary: [(name: String, rectified: Bool, type: String, candidates: Int, found: Int)] = []
 
 for path in args {
     let url = URL(fileURLWithPath: path)
@@ -66,6 +66,7 @@ for path in args {
                 switch c.source {
                 case .fixedRegion: src = "固定領域"
                 case .detector(let d): src = d.rawValue
+                case .found(let k): src = "形・見出し:\(k.rawValue)"
                 }
                 print("- 候補[\(c.isOn ? "ON " : "off")] \(c.label) 〈\(src)〉 box=\(String(format: "(%.2f,%.2f %.2f×%.2f)", c.box.x, c.box.y, c.box.w, c.box.h))")
             }
@@ -91,14 +92,15 @@ for path in args {
             print("- オーバレイ: \(dest.path)")
         }
         print("")
-        summary.append((url.lastPathComponent, page.page.rectified, page.preset.displayName, page.candidates.count))
+        summary.append((url.lastPathComponent, page.page.rectified, page.preset.displayName,
+                        page.candidates.filter { $0.foundKind == nil }.count, page.candidates.filter { $0.foundKind != nil }.count))
     } catch {
         print("- エラー: \(error)\n")
-        summary.append((url.lastPathComponent, false, "エラー", 0))
+        summary.append((url.lastPathComponent, false, "エラー", 0, 0))
     }
 }
 
 print("## サマリ\n")
 for s in summary {
-    print("- \(s.name): 検出=\(s.rectified ? "OK" : "NG") 種別=\(s.type) 候補=\(s.candidates)")
+    print("- \(s.name): 検出=\(s.rectified ? "OK" : "NG") 種別=\(s.type) 候補=\(s.candidates) 見つかった項目=\(s.found)")
 }

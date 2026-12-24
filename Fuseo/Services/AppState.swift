@@ -154,6 +154,41 @@ final class PageState: Identifiable {
     /// マスクが1つも無いページか（無確認保存を防ぐための赤字警告条件・wp5 §3-1）。
     var hasZeroMask: Bool { totalMaskCount == 0 }
 
+    // MARK: - 見つかった項目（docs/field-selection-design.md）
+
+    /// プリセットのルールから出た候補（番号・QR・顔写真など）。
+    var ruledCandidates: [MaskCandidate] { analyzed.candidates.filter { $0.foundKind == nil } }
+
+    /// 文字の形・見出しで見つけた項目を、種類ごとにまとめたもの（空の種類は出さない）。
+    var foundGroups: [(kind: FieldKind, items: [MaskCandidate])] {
+        let byKind = Dictionary(grouping: analyzed.candidates.filter { $0.foundKind != nil }, by: { $0.foundKind! })
+        return FieldKind.allCases.compactMap { kind in byKind[kind].map { (kind, $0) } }
+    }
+
+    /// 1 種類をまとめて塗る／塗らない。
+    func setFound(_ kind: FieldKind, on: Bool) {
+        var changed = false
+        for i in analyzed.candidates.indices
+        where analyzed.candidates[i].foundKind == kind && analyzed.candidates[i].isOn != on {
+            analyzed.candidates[i].isOn = on
+            changed = true
+        }
+        guard changed else { return }
+        candidatesEdited = true
+        noteEdited()
+    }
+
+    /// 氏名・住所・生年月日のうち 2 種類以上を塗る状態か（提出先に確かめるよう注意を出す・止めはしない）。
+    var hidesSeveralIdentityFields: Bool {
+        Set(analyzed.candidates.filter(\.isOn).compactMap(\.foundKind).filter(\.isIdentityField)).count >= 2
+    }
+
+    /// 画像の上の枠を 1 回押したとき。オフの「見つかった項目」はその場でオンにし、それ以外は選ぶだけ（従来どおり）。
+    func tapCandidate(_ id: MaskCandidate.ID) {
+        if let c = analyzed.candidates.first(where: { $0.id == id }), c.foundKind != nil, !c.isOn { toggleCandidate(id) }
+        selectedCandidateID = id
+    }
+
     // MARK: - 候補トグル
 
     func toggleCandidate(_ id: MaskCandidate.ID) {

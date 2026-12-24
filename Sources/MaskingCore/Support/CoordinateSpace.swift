@@ -32,6 +32,13 @@ public struct NormRect: Codable, Equatable, Sendable {
         cgRect.intersects(other.cgRect)
     }
 
+    /// `other` の面積の半分以上を覆っているか。
+    public func covers(_ other: NormRect) -> Bool {
+        let i = cgRect.intersection(other.cgRect)
+        guard !i.isNull, other.w > 0, other.h > 0 else { return false }
+        return i.width * i.height >= 0.5 * other.w * other.h
+    }
+
     public func union(_ other: NormRect) -> NormRect {
         NormRect(cgRect.union(other.cgRect))
     }

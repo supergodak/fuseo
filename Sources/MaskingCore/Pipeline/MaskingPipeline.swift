@@ -109,7 +109,11 @@ public final class MaskingPipeline {
                              rectified: basePage.rectified, quadConfidence: basePage.quadConfidence)
         }
 
-        let candidates = ruleEngine.candidates(for: preset, page: page, ocr: ocr)
+        let ruled = ruleEngine.candidates(for: preset, page: page, ocr: ocr)
+        let found = TextFieldFinder(tuning: tuning).find(in: ocr)
+            .filter { f in !ruled.contains { $0.box.covers(f.box) } }   // プリセットの候補と同じ所は出さない
+            .map(MaskCandidate.init(found:))
+        let candidates = ruled + found
         return AnalyzedPage(page: page, ocr: ocr, classification: classification,
                             preset: preset, candidates: candidates)
     }
