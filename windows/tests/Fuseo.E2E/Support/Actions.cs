@@ -106,17 +106,19 @@ internal static class Actions
                          .FirstOrDefault()?.Current.Name == name, $"「{name}」が選ばれる");
     }
 
-    /// <summary>要素の位置が 2 回続けて同じになるまで待ってから中央を返す（アニメーション中の要素用）。</summary>
+    /// <summary>要素の位置が 0.4 秒のあいだ同じになるまで待ってから中央を返す（アニメーション中の要素用）。</summary>
     public static Point StableCenter(AutomationElement e)
     {
+        // 動き出す前の位置を「止まった」と見なさないよう、続けて 5 回同じになるまで待つ（2 回では、開き始めの遅いときに隣の項目を押した＝実測）。
         var last = e.Bounds();
+        var still = 0;
         Wait.Until(() =>
         {
             Thread.Sleep(80);
             var now = e.Bounds();
-            var same = now == last && now.Width > 0;
+            still = now == last && now.Width > 0 ? still + 1 : 0;
             last = now;
-            return same;
+            return still >= 5;
         }, $"{Ui.Describe(e)} の位置が止まる");
         return new Point(last.X + last.Width / 2, last.Y + last.Height / 2);
     }

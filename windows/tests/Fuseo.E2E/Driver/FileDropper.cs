@@ -45,12 +45,12 @@ internal static class FileDropper
                 };
                 w.Loaded += (_, _) =>
                 {
-                    // 物理ピクセルで右下に置く（アプリのウィンドウ 16,16〜 とは重ねない）。
+                    // 物理ピクセルで主画面の右下に置く。仮想画面の右下だと、高さの違う画面が 2 つあるとき表示されない場所になる（アプリのウィンドウ 16,16〜 とは重ねない）。
                     var hwnd = new System.Windows.Interop.WindowInteropHelper(w).Handle;
                     var src = PresentationSource.FromVisual(w)!;
                     var m = src.CompositionTarget!.TransformFromDevice;
-                    var screenW = Native.GetSystemMetrics(Native.SM_CXVIRTUALSCREEN);
-                    var screenH = Native.GetSystemMetrics(Native.SM_CYVIRTUALSCREEN);
+                    var screenW = Native.GetSystemMetrics(Native.SM_CXSCREEN);
+                    var screenH = Native.GetSystemMetrics(Native.SM_CYSCREEN);
                     var p = m.Transform(new Point(screenW - 420, screenH - 420));
                     w.Left = p.X;
                     w.Top = p.Y;
