@@ -24,7 +24,7 @@ Fuseo for Windows {VERSION}
   マイナンバー・運転免許証番号・保険証の記号番号・在留カード番号・QR コードなどを「自動検出の候補」に出します。
   判定や検出は外れることがあります。違うときは「書類の種類」を選び直し、足りない所は矩形かブラシで塗ってください。
 - 書類の種類に関係なく、氏名・住所・生年月日・電話番号・メールアドレス・番号やコードなどらしい文字を探し、
-  「見つかった項目」に種類ごとに出します（0.5.0 から）。最初はすべてオフです。スイッチを入れるか、画像の点線の枠を押すと塗ります。
+  「見つかった項目」に種類ごとに出します（0.5.0 から）。最初はすべてオフです。チェックを入れるか、画像の点線の枠を押すと塗ります。
   写真・手書き・かすれた文字では見落とすことがあります。保存する前に画面で確かめ、足りない所は手で塗ってください。
   見つかった項目のある作業は 0.4 以前の Fuseo では開けません。
 - 「書類の種類」を選ぶと、その書類で普通伏せる欄の一覧が出ます。
@@ -115,7 +115,7 @@ Notes
   Japanese ID numbers and QR codes as "Auto-detected candidates". Detection can miss or be wrong; names and addresses
   are never painted for you. Always check the result on the export sheet before saving.
 - On any document, text that looks like a name, address, date of birth, phone number, email address, or an ID or
-  customer number is grouped by type under "Found items" (0.5+). Everything is off by default: turn on an item, or click
+  customer number is grouped by type under "Found items" (0.5+). Everything is off by default: check an item, or click
   its dotted outline on the page, to black it out. Photos, handwriting and faint print may be missed, so paint anything
   else by hand. Work that contains found items cannot be opened in Fuseo 0.4 or earlier.
 - Typing text onto forms (0.3+): choose the "Text" tool, drag a box over the field (a click makes a default-size box),
