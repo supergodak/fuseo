@@ -247,8 +247,8 @@ def page(p):
     how = '' if p['slug'] in ('kuronuri-anzen', 'pdf-kuronuri') else HOW
     ld = json.dumps({"@context": "https://schema.org", "@type": "Article", "headline": p['title'], "description": p['desc'],
                      "dateModified": UPDATED, "inLanguage": "ja", "mainEntityOfPage": BASE + p['slug'] + '.html',
-                     "author": {"@type": "Organization", "name": "ATI株式会社", "url": "https://www.ati-mirai.co.jp/"},
-                     "publisher": {"@type": "Organization", "name": "Fuseo（ATI株式会社）"}}, ensure_ascii=False)
+                     "author": {"@type": "Organization", "@id": "https://ati-mirai.co.jp/#organization", "name": "ATI株式会社", "url": "https://ati-mirai.co.jp/"},
+                     "publisher": {"@id": "https://ati-mirai.co.jp/#organization"}}, ensure_ascii=False)
     return f"""<!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(p['title'])} — Fuseo</title>
